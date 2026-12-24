@@ -250,6 +250,7 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(title)}</title>
+  ${canonicalPath === "/" ? '<meta name="google-site-verification" content="nK0xWXuE3GE7S9MW4FxcdwEiPx4rahfj904gOsZX_so" />' : ""}
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${esc(canonicalUrl)}">
   <meta property="og:type" content="website">
