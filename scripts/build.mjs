@@ -98,11 +98,11 @@ function renderHeader(config, basePath) {
       <span class="brand-mark" aria-hidden="true">$</span>
       <span>${esc(config.siteName)}</span>
     </a>
-    <nav class="nav-links" aria-label="Primary">
+    <nav class="nav-links" id="site-nav" aria-label="Primary">
       <a href="${basePath}/#calculator" data-i18n="navCalc">Calculator</a>
-      <a href="${basePath}/#compare-chart" class="hide-sm" data-i18n="navChart">Chart</a>
+      <a href="${basePath}/#compare-chart" data-i18n="navChart">Chart</a>
       <a href="${basePath}/#models" data-i18n="navPricing">Pricing</a>
-      <a href="${basePath}/#comparisons" class="hide-sm" data-i18n="navCompare">Comparisons</a>
+      <a href="${basePath}/#comparisons" data-i18n="navCompare">Comparisons</a>
       <a href="${basePath}/toolkit/" data-i18n="navToolkit">Budget Kit</a>
     </nav>
     <div class="header-controls">
@@ -114,6 +114,7 @@ function renderHeader(config, basePath) {
       </select>
       <button type="button" id="lang-toggle" class="theme-toggle" aria-label="Toggle language">繁中</button>
       <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" data-i18n="navMenu">Menu</button>
     </div>
   </div>
 </header>`;
@@ -199,7 +200,7 @@ function renderToolkitBanner(config, basePath) {
 
 const THEME_INIT_SCRIPT = `<script>(function(){try{var s=localStorage.getItem('tokencost-theme');var t=s||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>`;
 
-function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd, bodyHtml, defaultModelId = '' }) {
+function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd, bodyHtml, defaultModelId = '', hasStickyBar = false }) {
   const canonicalUrl = `${config.baseUrl.replace(/\/+$/, '')}${canonicalPath}`;
   const ldScript = jsonLd
     ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`
@@ -229,7 +230,7 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
   ${ldScript}
   ${adScript}
 </head>
-<body>
+<body${hasStickyBar ? ' class="has-sticky-bar"' : ''}>
   ${renderHeader(config, basePath)}
   <main>
     ${bodyHtml}
@@ -439,14 +440,14 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
         <div class="router-box">
           <h3 data-i18n="routerTitle">Hybrid Model Router</h3>
-          <p data-i18n="routerDesc">Split routine traffic to a budget model and reserve the flagship for hard prompts.</p>
+          <p data-i18n="routerDesc">Split traffic between your primary model and a secondary model to compare combined monthly spend.</p>
           <div class="field" style="margin-bottom:8px;">
-            <label for="router-budget-model" data-i18n="routerModel">Budget fallback model</label>
+            <label for="router-budget-model" data-i18n="routerModel">Secondary model</label>
             <select id="router-budget-model"></select>
           </div>
           <div class="field" style="margin-bottom:0;">
             <div class="field-row">
-              <label for="router-pct" data-i18n="routerPct">Traffic routed to budget model</label>
+              <label for="router-pct" data-i18n="routerPct">Traffic routed to secondary model</label>
               <span class="hint tabular" id="router-pct-label">75%</span>
             </div>
             <input id="router-pct" type="range" min="0" max="95" step="5" value="75">
@@ -454,7 +455,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
           <div class="router-metrics">
             <div class="router-metric"><span data-i18n="routerPrimary">Pure Primary</span><strong id="router-primary-cost">$0.00</strong></div>
             <div class="router-metric"><span data-i18n="routerHybrid">Hybrid Split</span><strong id="router-hybrid-cost">$0.00</strong></div>
-            <div class="router-metric accent"><span data-i18n="routerSaved">Monthly Saved</span><strong id="router-saved-cost">$0.00</strong></div>
+            <div class="router-metric" id="router-saved-card"><span id="router-saved-label">Monthly Diff</span><strong id="router-saved-cost">$0.00</strong></div>
           </div>
         </div>
       </div>
@@ -496,7 +497,7 @@ ${renderAdSlot(config)}
         .map(
           (c) => `<a class="link-tile" href="${basePath}/compare/${c.slug}/">
         <strong>${esc(c.a.displayName)} vs ${esc(c.b.displayName)}</strong>
-        <span>${fmtRate(c.a.blendedPer1M)} vs ${fmtRate(c.b.blendedPer1M)} blended / 1M</span>
+        <span>${fmtRate(c.a.blendedPer1M)} vs ${fmtRate(c.b.blendedPer1M)} blended 3:1 / 1M</span>
       </a>`
         )
         .join('\n')}
@@ -558,6 +559,16 @@ ${renderAdSlot(config)}
 
 ${renderAffiliates(config)}
 ${renderToolkitBanner(config, basePath)}
+<div class="mobile-sticky-bar" id="mobile-sticky-bar" aria-live="polite">
+  <div class="mobile-sticky-meta">
+    <div class="mobile-sticky-label" data-i18n="metricMonth">Monthly cost</div>
+    <div class="mobile-sticky-values">
+      <strong id="mobile-out-month">$0.00</strong>
+      <span class="mobile-sticky-delta" id="mobile-router-delta"></span>
+    </div>
+  </div>
+  <a href="#out-month" class="btn btn-primary btn-sm" data-i18n="btnDetails">Details</a>
+</div>
 `;
 
   return wrapPage({
@@ -569,6 +580,7 @@ ${renderToolkitBanner(config, basePath)}
     jsonLd,
     bodyHtml,
     defaultModelId: defaultModel.id,
+    hasStickyBar: true,
   });
 }
 

@@ -100,6 +100,9 @@ async function main() {
     'id="btn-trim-prompt"',
     'id="chart-scale-toggle"',
     'id="token-volume-summary"',
+    'id="nav-toggle"',
+    'id="mobile-sticky-bar"',
+    'id="router-saved-label"',
   ];
   for (const hook of homeHooks) {
     assert(homeHtml.includes(hook), `dist/index.html missing ${hook}`);

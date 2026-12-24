@@ -18,6 +18,8 @@
       navPricing: 'Pricing',
       navCompare: 'Comparisons',
       navToolkit: 'Budget Kit',
+      navMenu: 'Menu',
+      btnDetails: 'Details',
       presetLabel: 'Presets:',
       presets: {
         'coding-agent': 'Coding Agent',
@@ -62,12 +64,14 @@
       btnCsv: 'Export CSV',
       savingsTitle: 'Switch & Save Alternatives',
       routerTitle: 'Hybrid Model Router',
-      routerDesc: 'Split routine traffic to a budget model and reserve the flagship for hard prompts.',
-      routerModel: 'Budget fallback model',
-      routerPct: 'Traffic routed to budget model',
+      routerDesc: 'Split traffic between your primary model and a secondary model to compare combined monthly spend.',
+      routerModel: 'Secondary model',
+      routerPct: 'Traffic routed to secondary model',
       routerPrimary: 'Pure Primary',
       routerHybrid: 'Hybrid Split',
       routerSaved: 'Monthly Saved',
+      routerExtra: 'Extra Cost / mo',
+      routerDiff: 'Monthly Diff',
       chartTitle: 'Cross-Provider Cost at This Exact Workload',
       chartDesc: 'Click any bar to switch the active model',
       compTitle: 'Popular Head-to-Head Comparisons',
@@ -79,8 +83,9 @@
       pricier: 'pricier',
       proLabel: 'vs {p} Pro plan',
       maxLabel: 'vs {p} Max plan',
-      apiSaves: 'API saves {x}/mo',
-      planSaves: 'Flat plan saves {x}/mo',
+      apiSaves: 'API is {x}/mo below plan',
+      planSaves: '+{x}/mo above personal plan',
+      breakEvenNote: 'Reference only: $20/$200 plans are manual personal web subscriptions with rate limits and do not cover automated API volume.',
       allProviders: 'All providers',
       allTiers: 'All tiers',
     },
@@ -92,6 +97,8 @@
       navPricing: '模型總表',
       navCompare: '模型對決',
       navToolkit: '工具包',
+      navMenu: '選單',
+      btnDetails: '看明細',
       presetLabel: '場景預設：',
       presets: {
         'coding-agent': '寫程式 Agent',
@@ -136,12 +143,14 @@
       btnCsv: '匯出 CSV',
       savingsTitle: '同級更省錢替代方案',
       routerTitle: '混合分流試算（Hybrid Router）',
-      routerDesc: '把簡單請求分流給便宜模型，複雜任務才留給旗艦模型。',
-      routerModel: '低價分流模型',
-      routerPct: '分流到低價模型的比例',
+      routerDesc: '將部分流量分流給第二模型，比較混合後的每月總費用。',
+      routerModel: '第二模型',
+      routerPct: '分流到第二模型的比例',
       routerPrimary: '純主模型',
       routerHybrid: '混合分流',
       routerSaved: '每月現省',
+      routerExtra: '每月多付',
+      routerDiff: '月費差額',
       chartTitle: '同負載跨供應商即時比價',
       chartDesc: '點擊任一長條即可切換主模型',
       compTitle: '熱門模型價格對決',
@@ -151,10 +160,11 @@
       selected: '目前選擇',
       cheaper: '更省',
       pricier: '較貴',
-      proLabel: '對比 {p} Pro 訂閱',
-      maxLabel: '對比 {p} Max 訂閱',
-      apiSaves: '用 API 月省 {x}',
-      planSaves: '買訂閱月省 {x}',
+      proLabel: '對比 {p} Pro 個人方案',
+      maxLabel: '對比 {p} Max 個人方案',
+      apiSaves: '比個人方案低 {x}/月',
+      planSaves: '比個人方案高 {x}/月',
+      breakEvenNote: '僅供月費差額參考：$20／$200 為個人網頁手動方案，有速率上限且不含 API 自動化呼叫。',
       allProviders: '全部供應商',
       allTiers: '全部等級',
     },
@@ -417,6 +427,21 @@
       });
     }
 
+    const navToggle = document.getElementById('nav-toggle');
+    const siteNav = document.getElementById('site-nav');
+    if (navToggle && siteNav) {
+      navToggle.addEventListener('click', () => {
+        const open = siteNav.classList.toggle('open');
+        navToggle.setAttribute('aria-expanded', String(open));
+      });
+      siteNav.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          siteNav.classList.remove('open');
+          navToggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+
     applyStaticTranslations();
   }
 
@@ -467,6 +492,10 @@
     const routerPrimaryEl = document.getElementById('router-primary-cost');
     const routerHybridEl = document.getElementById('router-hybrid-cost');
     const routerSavedEl = document.getElementById('router-saved-cost');
+    const routerSavedLabel = document.getElementById('router-saved-label');
+    const routerSavedCard = document.getElementById('router-saved-card');
+    const mobileMonthEl = document.getElementById('mobile-out-month');
+    const mobileDeltaEl = document.getElementById('mobile-router-delta');
 
     const outReq = document.getElementById('out-req');
     const outDay = document.getElementById('out-day');
@@ -536,7 +565,7 @@
       modelSelect.innerHTML = list
         .map(
           (m) =>
-            `<option value="${escapeHtml(m.id)}">${escapeHtml(m.providerName)}: ${escapeHtml(m.displayName)} (${fmtRate(m.blendedPer1M)}/1M)</option>`
+            `<option value="${escapeHtml(m.id)}">${escapeHtml(m.providerName)}: ${escapeHtml(m.displayName)} (In ${fmtRate(m.inputPer1M)} / Out ${fmtRate(m.outputPer1M)} per 1M)</option>`
         )
         .join('');
       const target = list.find((m) => m.id === preserveId) || list[0];
@@ -612,7 +641,7 @@
       routerSelect.innerHTML = routerPool
         .map(
           (m) =>
-            `<option value="${escapeHtml(m.id)}">${escapeHtml(m.providerName)}: ${escapeHtml(m.displayName)} (${fmtRate(m.blendedPer1M)}/1M)</option>`
+            `<option value="${escapeHtml(m.id)}">${escapeHtml(m.providerName)}: ${escapeHtml(m.displayName)} (In ${fmtRate(m.inputPer1M)} / Out ${fmtRate(m.outputPer1M)} per 1M)</option>`
         )
         .join('');
       routerSelect.value = state.routerModelId;
@@ -765,16 +794,48 @@
             : `<span class="breakeven-over">${t('planSaves').replace('{x}', fmtMoney(diff200))}</span>`;
         breakevenBox.innerHTML =
           `<div class="breakeven-row"><span>${t('proLabel').replace('{p}', p20)}</span><strong>${row20}</strong></div>` +
-          `<div class="breakeven-row"><span>${t('maxLabel').replace('{p}', p200)}</span><strong>${row200}</strong></div>`;
+          `<div class="breakeven-row"><span>${t('maxLabel').replace('{p}', p200)}</span><strong>${row200}</strong></div>` +
+          `<div class="breakeven-note">${escapeHtml(t('breakEvenNote'))}</div>`;
       }
 
       const routeRatio = Math.min(0.95, Math.max(0, state.routerPct / 100));
       const hybridMonthly = cost.monthly * (1 - routeRatio) + budgetCost.monthly * routeRatio;
-      const hybridSaved = Math.max(0, cost.monthly - hybridMonthly);
-      const hybridSavedPct = cost.monthly > 0 ? Math.round((hybridSaved / cost.monthly) * 100) : 0;
+      const hybridDelta = hybridMonthly - cost.monthly;
+      const hybridAbsPct = cost.monthly > 0 ? Math.round((Math.abs(hybridDelta) / cost.monthly) * 100) : 0;
+      const hybridSavedPct = cost.monthly > 0 ? Math.round(((cost.monthly - hybridMonthly) / cost.monthly) * 100) : 0;
+      const hybridSaved = cost.monthly - hybridMonthly;
+
       if (routerPrimaryEl) routerPrimaryEl.textContent = fmtMoney(cost.monthly);
       if (routerHybridEl) routerHybridEl.textContent = fmtMoney(hybridMonthly);
-      if (routerSavedEl) routerSavedEl.textContent = `${fmtMoney(hybridSaved)} (${hybridSavedPct}%)`;
+
+      let routerLabelText = t('routerDiff');
+      let routerValueText = `${fmtMoney(0)} (0%)`;
+      let routerCardClass = 'router-metric';
+      let mobileDeltaClass = 'mobile-sticky-delta';
+      let mobileDeltaText = '';
+
+      if (hybridDelta > 0.0001) {
+        routerLabelText = t('routerExtra');
+        routerValueText = `+${fmtMoney(hybridDelta)} (+${hybridAbsPct}%)`;
+        routerCardClass = 'router-metric warn';
+        mobileDeltaClass = 'mobile-sticky-delta warn';
+        mobileDeltaText = `${currentLang === 'zh' ? '分流多付' : 'Split'} +${fmtMoney(hybridDelta)}`;
+      } else if (hybridDelta < -0.0001) {
+        routerLabelText = t('routerSaved');
+        routerValueText = `${fmtMoney(Math.abs(hybridDelta))} (-${hybridAbsPct}%)`;
+        routerCardClass = 'router-metric accent';
+        mobileDeltaClass = 'mobile-sticky-delta accent';
+        mobileDeltaText = `${currentLang === 'zh' ? '分流省' : 'Split'} -${fmtMoney(Math.abs(hybridDelta))}`;
+      }
+
+      if (routerSavedLabel) routerSavedLabel.textContent = routerLabelText;
+      if (routerSavedEl) routerSavedEl.textContent = routerValueText;
+      if (routerSavedCard) routerSavedCard.className = routerCardClass;
+      if (mobileMonthEl) mobileMonthEl.textContent = fmtMoney(cost.monthly);
+      if (mobileDeltaEl) {
+        mobileDeltaEl.textContent = mobileDeltaText;
+        mobileDeltaEl.className = mobileDeltaClass;
+      }
 
       const alts = models
         .filter(
@@ -978,12 +1039,18 @@
     if (copyMdBtn) {
       copyMdBtn.addEventListener('click', async () => {
         if (!lastSnapshot) return;
-        const { model, cost, hybridMonthly, hybridSavedPct, budgetModel, alts } = lastSnapshot;
+        const { model, cost, hybridMonthly, hybridSaved, hybridSavedPct, budgetModel, alts } = lastSnapshot;
+        const hybridLine =
+          hybridSaved < -0.0001
+            ? `extra +${fmtMoney(Math.abs(hybridSaved))}/mo (+${Math.abs(hybridSavedPct)}%)`
+            : hybridSaved > 0.0001
+              ? `save ${fmtMoney(hybridSaved)}/mo (-${hybridSavedPct}%)`
+              : 'no change';
         const lines = [
           `### AI API Cost Estimate (${model.providerName} ${model.displayName})`,
           `- **Mode:** ${state.mode} | **Daily units:** ${state.reqs} | **Cache hit:** ${state.cachePct}%`,
           `- **Monthly:** ${fmtMoney(cost.monthly)} | **Annual:** ${fmtMoney(cost.annual, 0)}`,
-          `- **Hybrid (${state.routerPct}% → ${budgetModel.displayName}):** ${fmtMoney(hybridMonthly)}/mo (save ${hybridSavedPct}%)`,
+          `- **Hybrid (${state.routerPct}% → ${budgetModel.displayName}):** ${fmtMoney(hybridMonthly)}/mo (${hybridLine})`,
           '',
           '| Alternative | Monthly | Context |',
           '| --- | ---: | ---: |',
