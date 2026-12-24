@@ -9,6 +9,7 @@ const DIST = path.join(ROOT, 'dist');
 const TOP_PROVIDERS = ['openai', 'anthropic', 'google', 'deepseek', 'x-ai', 'meta-llama', 'mistralai', 'qwen'];
 const MAX_MODEL_PAGES = 60;
 const COMPARE_SEED_COUNT = 16; // 16 * 15 / 2 = 120 comparison pages
+const NOISY_ID_RE = /(:free|:batch|:exacto|:extended|:tee|-tee$|-batch$|guard|embed|moderation|audio|image|vision-exp)/i;
 
 function esc(str) {
   return String(str ?? '')
@@ -43,27 +44,45 @@ function monthlyCost(model, inTok, outTok, monthlyReqs) {
   return ((inTok / 1e6) * model.inputPer1M + (outTok / 1e6) * model.outputPer1M) * monthlyReqs;
 }
 
+function canonicalBaseId(id) {
+  return id.replace(/-\d{4}(-\d{2})?(-\d{2})?$/, '').replace(/-\d{4}$/, '');
+}
+
 function pickTopModels(models, limit) {
-  const paidMajor = models.filter((m) => TOP_PROVIDERS.includes(m.provider) && m.blendedPer1M > 0);
+  const cleanMajor = models.filter(
+    (m) => TOP_PROVIDERS.includes(m.provider) && m.blendedPer1M > 0 && !NOISY_ID_RE.test(m.id)
+  );
   const picked = [];
   const used = new Set();
+  const usedCanonical = new Set();
 
-  // Round-robin across major providers so pages cover all popular labs evenly
-  for (let round = 0; round < 12 && picked.length < limit; round++) {
+  // Round-robin across major providers, skipping noisy variants & dated duplicates
+  for (let round = 0; round < 14 && picked.length < limit; round++) {
     for (const p of TOP_PROVIDERS) {
-      const candidates = paidMajor.filter((m) => m.provider === p && !used.has(m.id));
+      const candidates = cleanMajor.filter(
+        (m) => m.provider === p && !used.has(m.id) && !usedCanonical.has(canonicalBaseId(m.id))
+      );
       if (!candidates.length) continue;
-      // Pick newest non-beta/non-batch style id when possible
-      const clean = candidates.find((m) => !/(:free|:batch|:exacto|:extended)/i.test(m.id)) || candidates[0];
-      picked.push(clean);
-      used.add(clean.id);
+      const choice = candidates[0];
+      picked.push(choice);
+      used.add(choice.id);
+      usedCanonical.add(canonicalBaseId(choice.id));
       if (picked.length >= limit) break;
+    }
+  }
+
+  // Fallback fill from remaining clean paid major models if needed
+  for (const m of cleanMajor) {
+    if (picked.length >= limit) break;
+    if (!used.has(m.id)) {
+      picked.push(m);
+      used.add(m.id);
     }
   }
 
   for (const m of models) {
     if (picked.length >= limit) break;
-    if (!used.has(m.id)) {
+    if (!used.has(m.id) && !NOISY_ID_RE.test(m.id)) {
       picked.push(m);
       used.add(m.id);
     }
@@ -81,9 +100,11 @@ function renderHeader(config, basePath) {
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a href="${basePath}/#calculator">Calculator</a>
-      <a href="${basePath}/#models">Pricing Table</a>
-      <a href="${basePath}/#comparisons">Comparisons</a>
+      <a href="${basePath}/#compare-chart" class="hide-sm">Chart</a>
+      <a href="${basePath}/#models">Pricing</a>
+      <a href="${basePath}/#comparisons" class="hide-sm">Comparisons</a>
       <a href="${basePath}/toolkit/">Budget Kit</a>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
     </nav>
   </div>
 </header>`;
@@ -167,6 +188,8 @@ function renderToolkitBanner(config, basePath) {
 </section>`;
 }
 
+const THEME_INIT_SCRIPT = `<script>(function(){try{var s=localStorage.getItem('tokencost-theme');var t=s||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>`;
+
 function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd, bodyHtml, defaultModelId = '' }) {
   const canonicalUrl = `${config.baseUrl.replace(/\/+$/, '')}${canonicalPath}`;
   const ldScript = jsonLd
@@ -192,6 +215,7 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(description)}">
+  ${THEME_INIT_SCRIPT}
   <link rel="stylesheet" href="${basePath}/assets/styles.css">
   ${ldScript}
   ${adScript}
@@ -201,7 +225,7 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
   <main>
     ${bodyHtml}
   </main>
-  ${bodyHtml.includes('site-footer') ? '' : renderFooter(config, basePath, config._updatedAt, config._totalModels)}
+  ${renderFooter(config, basePath, config._updatedAt, config._totalModels)}
   <script>window.__TOKENCOST__ = ${JSON.stringify({ basePath, defaultModelId })};</script>
   <script src="${basePath}/assets/app.js" defer></script>
 </body>
@@ -227,16 +251,31 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
   const bodyHtml = `
 <section class="hero">
   <div class="container">
-    <h1>AI API Cost Calculator</h1>
-    <p class="hero-sub">Estimate monthly spend across ${data.totalModels} LLMs and spot cheaper drop-in alternatives using daily updated pricing.</p>
-    <p class="meta-line">Last synced ${esc(data.updatedAt)} from OpenRouter public catalog · ${data.providers.length} providers</p>
+    <h1>AI API Cost Workbench</h1>
+    <p class="hero-sub">Model single calls, multi-turn chats, and agent loops across ${data.totalModels} LLMs — then test hybrid routing and break-even against flat subscriptions.</p>
+    <p class="meta-line">Synced ${esc(data.updatedAt)} from OpenRouter public catalog · ${data.providers.length} providers · Press <code>/</code> to search models</p>
   </div>
 </section>
 
-<section class="section" id="calculator" style="padding-top:10px;">
+<section class="section" id="calculator" style="padding-top:6px;">
   <div class="container">
+    <div class="preset-bar" id="calc-presets" role="group" aria-label="Workload presets">
+      <span class="preset-label">Presets:</span>
+      <button type="button" class="preset-chip" data-preset="coding-agent">Coding Agent</button>
+      <button type="button" class="preset-chip" data-preset="support-bot">Support Chatbot</button>
+      <button type="button" class="preset-chip" data-preset="rag-qa">RAG Q&amp;A</button>
+      <button type="button" class="preset-chip" data-preset="batch-sum">Batch Summarizer</button>
+      <button type="button" class="preset-chip" data-preset="personal">Personal Assistant</button>
+    </div>
+
     <div class="calc-grid">
       <div class="panel">
+        <div class="mode-tabs" role="tablist" aria-label="Workload mode">
+          <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="single">Single Call</button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="chat">Multi-Turn Chat</button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="agent">Agent Loop</button>
+        </div>
+
         <div class="two-col field">
           <div>
             <label for="calc-provider">Provider</label>
@@ -245,7 +284,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
             </select>
           </div>
           <div>
-            <label for="calc-model">Model</label>
+            <label for="calc-model">Primary model</label>
             <select id="calc-model">
               <option value="${esc(defaultModel.id)}">${esc(defaultModel.providerName)}: ${esc(defaultModel.displayName)}</option>
             </select>
@@ -254,7 +293,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
         <div class="field">
           <div class="field-row">
-            <label for="calc-input-tokens">Input tokens / request</label>
+            <label for="calc-input-tokens" id="input-tokens-label">Input tokens / request</label>
             <span class="hint tabular">Prompt + context</span>
           </div>
           <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
@@ -265,7 +304,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
         <div class="field">
           <div class="field-row">
-            <label for="calc-output-tokens">Output tokens / request</label>
+            <label for="calc-output-tokens">Output tokens / turn</label>
             <span class="hint tabular">Generated completion</span>
           </div>
           <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
@@ -274,22 +313,44 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
           </div>
         </div>
 
+        <div class="field mode-fields" id="mode-chat-fields" hidden>
+          <div class="field-row">
+            <label for="calc-turns">Turns per conversation</label>
+            <span class="hint">Models cumulative history growth</span>
+          </div>
+          <input id="calc-turns" type="number" min="1" max="100" step="1" value="6">
+        </div>
+
+        <div class="field mode-fields" id="mode-agent-fields" hidden>
+          <div class="two-col">
+            <div>
+              <label for="calc-steps">Tool steps / task</label>
+              <input id="calc-steps" type="number" min="1" max="100" step="1" value="8">
+            </div>
+            <div>
+              <label for="calc-step-add">Tokens added / step</label>
+              <input id="calc-step-add" type="number" min="0" step="100" value="1200">
+            </div>
+          </div>
+        </div>
+
         <div class="field">
           <div class="field-row">
-            <label for="calc-daily-reqs">Daily requests</label>
+            <label for="calc-daily-reqs" id="daily-reqs-label">Daily requests</label>
             <span class="hint tabular">30-day month</span>
           </div>
           <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
-            <input id="calc-daily-reqs" type="number" min="0" step="50" value="1000">
+            <input id="calc-daily-reqs" type="number" min="0" step="10" value="1000">
             <input id="calc-daily-range" type="range" min="10" max="50000" step="10" value="1000" aria-label="Daily requests slider">
           </div>
         </div>
 
         <div class="field">
-          <label class="toggle-line">
-            <input id="calc-cache-toggle" type="checkbox">
-            <span>Assume 70% prompt cache hits (when model supports cache-read pricing)</span>
-          </label>
+          <div class="field-row">
+            <label for="calc-cache-pct">Prompt cache hit rate</label>
+            <span class="hint tabular" id="cache-pct-label">0%</span>
+          </div>
+          <input id="calc-cache-pct" type="range" min="0" max="95" step="5" value="0" aria-label="Prompt cache hit percentage">
         </div>
 
         <div class="field">
@@ -316,15 +377,26 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
             <div class="metric-value" id="out-day">$0.00</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Per request</div>
+            <div class="metric-label" id="out-unit-label">Per request</div>
             <div class="metric-value" id="out-req">$0.00</div>
           </div>
         </div>
 
         <div class="rate-strip tabular">
-          <span>Input: <strong id="out-rate-in">${fmtRate(defaultModel.inputPer1M)}</strong> / 1M</span>
-          <span>Output: <strong id="out-rate-out">${fmtRate(defaultModel.outputPer1M)}</strong> / 1M</span>
+          <span>Input: <strong id="out-rate-in">${fmtRate(defaultModel.inputPer1M)}</strong>/1M</span>
+          <span>Output: <strong id="out-rate-out">${fmtRate(defaultModel.outputPer1M)}</strong>/1M</span>
           <span>Context: <strong id="out-ctx">${fmtCtx(defaultModel.contextLength)}</strong></span>
+        </div>
+
+        <div class="breakeven-box" id="breakeven-box">
+          <div class="breakeven-row"><span>vs $20/mo Pro plan</span><strong>Calculating...</strong></div>
+          <div class="breakeven-row"><span>vs $200/mo Max plan</span><strong>Calculating...</strong></div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-sm" id="btn-copy-link">Copy Share Link</button>
+          <button type="button" class="btn btn-sm" id="btn-copy-md">Copy Markdown</button>
+          <button type="button" class="btn btn-sm" id="btn-export-csv">Export CSV</button>
         </div>
 
         <h3 class="savings-heading">Switch &amp; Save Alternatives</h3>
@@ -336,6 +408,41 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
             </div>
           </div>
         </div>
+
+        <div class="router-box">
+          <h3>Hybrid Model Router</h3>
+          <p>Split routine traffic to a budget model and reserve the flagship for hard prompts.</p>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="router-budget-model">Budget fallback model</label>
+            <select id="router-budget-model"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <div class="field-row">
+              <label for="router-pct">Traffic routed to budget model</label>
+              <span class="hint tabular" id="router-pct-label">75%</span>
+            </div>
+            <input id="router-pct" type="range" min="0" max="95" step="5" value="75">
+          </div>
+          <div class="router-metrics">
+            <div class="router-metric"><span>Pure Primary</span><strong id="router-primary-cost">$0.00</strong></div>
+            <div class="router-metric"><span>Hybrid Split</span><strong id="router-hybrid-cost">$0.00</strong></div>
+            <div class="router-metric accent"><span>Monthly Saved</span><strong id="router-saved-cost">$0.00</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="compare-chart">
+  <div class="container">
+    <div class="section-head">
+      <h2>Cross-Provider Cost at This Exact Workload</h2>
+      <p>Click any bar to switch the active model</p>
+    </div>
+    <div class="panel">
+      <div class="chart-list" id="live-chart">
+        <p class="hint" style="margin:0;">Loading live cross-provider comparison...</p>
       </div>
     </div>
   </div>
@@ -370,7 +477,7 @@ ${renderAdSlot(config)}
       <p id="table-count">Showing ${initialRows.length} of ${data.totalModels} models</p>
     </div>
     <div class="filter-bar">
-      <input id="table-search" type="search" placeholder="Search model name or ID (e.g. gpt, claude, gemini, deepseek)">
+      <input id="table-search" type="search" placeholder="Search model name or ID (press / to focus)">
       <select id="table-provider" aria-label="Filter by provider">
         <option value="">All providers</option>
       </select>
@@ -420,7 +527,7 @@ ${renderToolkitBanner(config, basePath)}
   return wrapPage({
     config,
     basePath,
-    title: `${config.siteName} — AI API Cost Calculator & Live LLM Pricing (${data.updatedAt})`,
+    title: `${config.siteName} — AI API Cost Workbench & Live LLM Pricing (${data.updatedAt})`,
     description: config.tagline,
     canonicalPath: '/',
     jsonLd,
@@ -437,7 +544,7 @@ function buildModelPageHtml(config, basePath, data, model, allModels, comparison
   ];
 
   const cheaper = allModels
-    .filter((m) => m.id !== model.id && m.blendedPer1M < model.blendedPer1M && m.blendedPer1M > 0)
+    .filter((m) => m.id !== model.id && m.blendedPer1M < model.blendedPer1M && m.blendedPer1M > 0 && !NOISY_ID_RE.test(m.id))
     .sort((a, b) => b.contextLength - a.contextLength || a.blendedPer1M - b.blendedPer1M)
     .slice(0, 6);
 
@@ -482,7 +589,7 @@ function buildModelPageHtml(config, basePath, data, model, allModels, comparison
       </div>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap" style="margin-bottom:16px;">
       <table>
         <thead>
           <tr>
@@ -507,6 +614,7 @@ function buildModelPageHtml(config, basePath, data, model, allModels, comparison
         </tbody>
       </table>
     </div>
+    <a class="btn btn-primary btn-sm" href="${basePath}/?m=${encodeURIComponent(model.id)}#calculator">Open ${esc(model.displayName)} in Workbench</a>
   </section>
 
   ${
@@ -519,7 +627,7 @@ function buildModelPageHtml(config, basePath, data, model, allModels, comparison
     <div class="link-grid">
       ${cheaper
         .map(
-          (alt) => `<a class="link-tile" href="${alt.hasPage ? `${basePath}/models/${alt.slug}/` : `${basePath}/#calculator`}">
+          (alt) => `<a class="link-tile" href="${alt.hasPage ? `${basePath}/models/${alt.slug}/` : `${basePath}/?m=${encodeURIComponent(alt.id)}#calculator`}">
         <strong>${esc(alt.providerName)}: ${esc(alt.displayName)}</strong>
         <span>${fmtRate(alt.inputPer1M)} in · ${fmtRate(alt.outputPer1M)} out · ${fmtCtx(alt.contextLength)} ctx</span>
       </a>`
@@ -782,24 +890,20 @@ async function main() {
   config._updatedAt = data.updatedAt;
   config._totalModels = data.totalModels;
 
-  // Prepare clean dist directory
   await fs.rm(DIST, { recursive: true, force: true });
   await fs.mkdir(path.join(DIST, 'assets'), { recursive: true });
   await fs.mkdir(path.join(DIST, 'data'), { recursive: true });
 
-  // Copy static assets
   await fs.copyFile(path.join(ROOT, 'src', 'styles.css'), path.join(DIST, 'assets', 'styles.css'));
   await fs.copyFile(path.join(ROOT, 'src', 'app.js'), path.join(DIST, 'assets', 'app.js'));
   await fs.writeFile(path.join(DIST, '.nojekyll'), '', 'utf8');
 
-  // Choose top models for individual pages and head-to-head comparisons
   const featuredModels = pickTopModels(data.models, MAX_MODEL_PAGES);
   const featuredIds = new Set(featuredModels.map((m) => m.id));
   for (const m of data.models) {
     m.hasPage = featuredIds.has(m.id);
   }
 
-  // Write models.json with hasPage flags to dist/data
   await fs.writeFile(path.join(DIST, 'data', 'models.json'), `${JSON.stringify(data)}\n`, 'utf8');
 
   const seedModels = featuredModels.slice(0, COMPARE_SEED_COUNT);
@@ -816,7 +920,6 @@ async function main() {
     }
   }
 
-  // Build pages
   await writeFileEnsured(path.join(DIST, 'index.html'), buildHomeHtml(config, basePath, data, featuredModels, comparisons));
   await writeFileEnsured(path.join(DIST, 'toolkit', 'index.html'), buildToolkitPageHtml(config, basePath));
 
@@ -834,7 +937,6 @@ async function main() {
     );
   }
 
-  // Sitemap & robots.txt
   const urls = [
     '/',
     '/toolkit/',
