@@ -227,6 +227,22 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
       ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(config.ads.clientId)}" crossorigin="anonymous"></script>`
       : '';
 
+  const primaryAffiliate = (config.affiliates || []).find((a) => a.enabled) || null;
+  const toolkitMeta = config.toolkit?.enabled
+    ? {
+        name: config.toolkit.name,
+        price: config.toolkit.price,
+        url: config.toolkit.status === 'live' ? config.toolkit.checkoutUrl : `${basePath}/toolkit/`,
+        live: config.toolkit.status === 'live',
+      }
+    : null;
+  const clientCfg = {
+    basePath,
+    defaultModelId,
+    updatedAt: config._updatedAt,
+    primaryAffiliate: primaryAffiliate ? { name: primaryAffiliate.name, url: primaryAffiliate.url } : null,
+    toolkit: toolkitMeta,
+  };
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -253,7 +269,7 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
     ${bodyHtml}
   </main>
   ${renderFooter(config, basePath, config._updatedAt, config._totalModels)}
-  <script>window.__TOKENCOST__ = ${JSON.stringify({ basePath, defaultModelId, updatedAt: config._updatedAt })};</script>
+  <script>window.__TOKENCOST__ = ${JSON.stringify(clientCfg)};</script>
   <script src="${basePath}/assets/app.js?v=${esc(config._jsHash || '1')}" defer></script>
 </body>
 </html>
@@ -298,13 +314,6 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
     <div class="calc-grid">
       <div class="panel">
-        <div class="mode-tabs" role="tablist" aria-label="Workload mode">
-          <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="single" data-i18n="modeSingle">Single Call</button>
-          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="chat" data-i18n="modeChat">Multi-Turn Chat</button>
-          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="agent" data-i18n="modeAgent">Agent Loop</button>
-        </div>
-        <p class="mode-explainer" id="mode-explainer">One prompt in, one response out — ideal for extraction, summarization, and classification.</p>
-
         <div class="quick-picks" id="model-quick-picks" aria-label="Quick pick popular providers"></div>
 
         <div class="two-col field">
@@ -329,49 +338,6 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
         <div class="field">
           <div class="field-row">
-            <label for="calc-input-tokens" id="input-tokens-label">Input tokens / request</label>
-            <span class="hint tabular" data-i18n="hintPromptContext">Prompt + context</span>
-          </div>
-          <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
-            <input id="calc-input-tokens" type="number" min="0" step="100" value="1500">
-            <input id="calc-input-range" type="range" min="100" max="50000" step="100" value="1500" aria-label="Input tokens slider">
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="field-row">
-            <label for="calc-output-tokens" data-i18n="labelOutTok">Output tokens / turn</label>
-            <span class="hint tabular" data-i18n="hintGenerated">Generated completion</span>
-          </div>
-          <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
-            <input id="calc-output-tokens" type="number" min="0" step="50" value="500">
-            <input id="calc-output-range" type="range" min="50" max="16000" step="50" value="500" aria-label="Output tokens slider">
-          </div>
-        </div>
-
-        <div class="field mode-fields" id="mode-chat-fields" hidden>
-          <div class="field-row">
-            <label for="calc-turns" data-i18n="labelTurns">Turns per conversation</label>
-            <span class="hint">Cumulative history</span>
-          </div>
-          <input id="calc-turns" type="number" min="1" max="100" step="1" value="6">
-        </div>
-
-        <div class="field mode-fields" id="mode-agent-fields" hidden>
-          <div class="two-col">
-            <div>
-              <label for="calc-steps" data-i18n="labelSteps">Tool steps / task</label>
-              <input id="calc-steps" type="number" min="1" max="100" step="1" value="8">
-            </div>
-            <div>
-              <label for="calc-step-add" data-i18n="labelStepAdd">Tokens added / step</label>
-              <input id="calc-step-add" type="number" min="0" step="100" value="1200">
-            </div>
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="field-row">
             <label for="calc-daily-reqs" id="daily-reqs-label">Daily requests</label>
             <span class="hint tabular" data-i18n="hint30DayMonth">30-day month</span>
           </div>
@@ -381,26 +347,80 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
           </div>
         </div>
 
-        <div class="field">
-          <div class="field-row">
-            <label for="calc-cache-pct" data-i18n="labelCache">Prompt cache hit rate</label>
-            <span class="hint tabular" id="cache-pct-label">0%</span>
-          </div>
-          <input id="calc-cache-pct" type="range" min="0" max="95" step="5" value="0" aria-label="Prompt cache hit percentage">
-          <div class="cache-info" id="cache-info"></div>
-        </div>
+        <button type="button" class="advanced-toggle" id="btn-toggle-advanced" aria-expanded="false" aria-controls="advanced-controls" data-i18n="btnAdvancedOpen">Advanced: Agent, Tokens &amp; Cache</button>
 
-        <div class="field">
-          <div class="field-row">
-            <label for="calc-sample-prompt" data-i18n="labelSamplePrompt">Optional: paste sample prompt</label>
-            <span id="prompt-token-estimate" class="hint">Paste text to auto-fill input tokens</span>
+        <div class="advanced-controls" id="advanced-controls" hidden>
+          <div class="mode-tabs" role="tablist" aria-label="Workload mode">
+            <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="single" data-i18n="modeSingle">Single Call</button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="chat" data-i18n="modeChat">Multi-Turn Chat</button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="agent" data-i18n="modeAgent">Agent Loop</button>
           </div>
-          <textarea id="calc-sample-prompt" placeholder="Paste a system prompt or sample request to estimate token count..."></textarea>
-          <div class="prompt-tools">
-            <span class="hint" data-i18n="hintLocalTokens">Counts English, code, and CJK tokens locally</span>
-            <div style="display:flex;gap:6px;">
-              <a href="${basePath}/trimmer/">Prompt Trimmer</a> <button type="button" class="btn btn-sm" id="btn-trim-prompt" data-i18n="btnTrim">Trim Whitespace</button>
-              <button type="button" class="btn btn-sm" id="btn-clear-prompt" data-i18n="btnClear">Clear</button>
+          <p class="mode-explainer" id="mode-explainer">One prompt in, one response out — ideal for extraction, summarization, and classification.</p>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="calc-input-tokens" id="input-tokens-label">Input tokens / request</label>
+              <span class="hint tabular" data-i18n="hintPromptContext">Prompt + context</span>
+            </div>
+            <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
+              <input id="calc-input-tokens" type="number" min="0" step="100" value="1500">
+              <input id="calc-input-range" type="range" min="100" max="50000" step="100" value="1500" aria-label="Input tokens slider">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="calc-output-tokens" data-i18n="labelOutTok">Output tokens / turn</label>
+              <span class="hint tabular" data-i18n="hintGenerated">Generated completion</span>
+            </div>
+            <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
+              <input id="calc-output-tokens" type="number" min="0" step="50" value="500">
+              <input id="calc-output-range" type="range" min="50" max="16000" step="50" value="500" aria-label="Output tokens slider">
+            </div>
+          </div>
+
+          <div class="field mode-fields" id="mode-chat-fields" hidden>
+            <div class="field-row">
+              <label for="calc-turns" data-i18n="labelTurns">Turns per conversation</label>
+              <span class="hint">Cumulative history</span>
+            </div>
+            <input id="calc-turns" type="number" min="1" max="100" step="1" value="6">
+          </div>
+
+          <div class="field mode-fields" id="mode-agent-fields" hidden>
+            <div class="two-col">
+              <div>
+                <label for="calc-steps" data-i18n="labelSteps">Tool steps / task</label>
+                <input id="calc-steps" type="number" min="1" max="100" step="1" value="8">
+              </div>
+              <div>
+                <label for="calc-step-add" data-i18n="labelStepAdd">Tokens added / step</label>
+                <input id="calc-step-add" type="number" min="0" step="100" value="1200">
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="calc-cache-pct" data-i18n="labelCache">Prompt cache hit rate</label>
+              <span class="hint tabular" id="cache-pct-label">0%</span>
+            </div>
+            <input id="calc-cache-pct" type="range" min="0" max="95" step="5" value="0" aria-label="Prompt cache hit percentage">
+            <div class="cache-info" id="cache-info"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="calc-sample-prompt" data-i18n="labelSamplePrompt">Optional: paste sample prompt</label>
+              <span id="prompt-token-estimate" class="hint">Paste text to auto-fill input tokens</span>
+            </div>
+            <textarea id="calc-sample-prompt" placeholder="Paste a system prompt or sample request to estimate token count..."></textarea>
+            <div class="prompt-tools">
+              <span class="hint" data-i18n="hintLocalTokens">Counts English, code, and CJK tokens locally</span>
+              <div style="display:flex;gap:6px;">
+                <a href="${basePath}/trimmer/">Prompt Trimmer</a> <button type="button" class="btn btn-sm" id="btn-trim-prompt" data-i18n="btnTrim">Trim Whitespace</button>
+                <button type="button" class="btn btn-sm" id="btn-clear-prompt" data-i18n="btnClear">Clear</button>
+              </div>
             </div>
           </div>
         </div>
@@ -436,6 +456,8 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
         <div class="token-volume-summary" id="token-volume-summary">
           <span>Monthly token volume loading...</span>
         </div>
+
+        <div class="contextual-guard-cta" id="contextual-guard-cta" hidden></div>
 
         <div class="breakeven-box" id="breakeven-box">
           <div class="breakeven-row"><span>vs $20/mo Pro plan</span><strong>Calculating...</strong></div>
@@ -576,6 +598,9 @@ ${renderAdSlot(config)}
             .join('\n')}
         </tbody>
       </table>
+    </div>
+    <div class="table-more-wrap">
+      <button type="button" class="btn btn-sm" id="btn-show-more-models" hidden>Show more models</button>
     </div>
   </div>
 </section>

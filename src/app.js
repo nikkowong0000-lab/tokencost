@@ -48,6 +48,9 @@
       labelSamplePrompt: 'Optional: paste sample prompt',
       btnTrim: 'Trim Whitespace',
       btnClear: 'Clear',
+      btnAdvancedOpen: 'Advanced: Agent, Tokens & Cache',
+      btnAdvancedClose: 'Hide advanced settings',
+      btnTryApi: 'Try API',
       btnBreakdown: 'View breakdown',
       btnHideBreakdown: 'Hide breakdown',
       metricMonth: 'Monthly cost (30d)',
@@ -154,6 +157,9 @@
       labelSamplePrompt: '選填：貼上範例提示詞',
       btnTrim: '清除多餘空白',
       btnClear: '清空',
+      btnAdvancedOpen: '進階設定：Agent、Token 與快取',
+      btnAdvancedClose: '收合進階設定',
+      btnTryApi: '去切換',
       btnBreakdown: '查看計算明細',
       btnHideBreakdown: '收合計算明細',
       metricMonth: '預估月費（30 天）',
@@ -670,6 +676,16 @@
     const breakdownPanel = document.getElementById('breakdown-panel');
     const capacityWarning = document.getElementById('capacity-warning');
     const cacheInfoEl = document.getElementById('cache-info');
+    const advBtn = document.getElementById('btn-toggle-advanced');
+    const advPanel = document.getElementById('advanced-controls');
+    const guardCtaEl = document.getElementById('contextual-guard-cta');
+
+    function setAdvancedOpen(open) {
+      if (!advPanel || !advBtn) return;
+      advPanel.hidden = !open;
+      advBtn.setAttribute('aria-expanded', String(open));
+      advBtn.textContent = open ? t('btnAdvancedClose') : t('btnAdvancedOpen');
+    }
 
     const state = {
       mode: 'single',
@@ -702,6 +718,20 @@
     });
     if (params.get('rm') && models.some((m) => m.id === params.get('rm'))) {
       state.routerModelId = params.get('rm');
+    }
+
+    const hasAdvancedUrlParams =
+      state.mode !== 'single' ||
+      state.cachePct > 0 ||
+      state.inTok !== 1500 ||
+      state.outTok !== 500 ||
+      params.has('steps') ||
+      params.has('turns');
+    if (hasAdvancedUrlParams) {
+      setAdvancedOpen(true);
+    }
+    if (advBtn && advPanel) {
+      advBtn.addEventListener('click', () => setAdvancedOpen(advPanel.hidden));
     }
 
     if (!state.routerModelId) {
@@ -1065,6 +1095,22 @@
             : `<span>${fmtCompactTokens(tokens.monthlyFreshIn)} fresh in · ${fmtCompactTokens(tokens.monthlyCachedIn)} cached · ${fmtCompactTokens(tokens.monthlyOut)} out</span>${cachePart}`;
       }
 
+      if (guardCtaEl) {
+        if (cfg.toolkit && cost.monthly >= 50) {
+          guardCtaEl.hidden = false;
+          const tk = cfg.toolkit;
+          const msg =
+            currentLang === 'zh'
+              ? `每月預估花費 ${fmtMoney(cost.monthly)}？用 <strong>${escapeHtml(tk.name)}（${escapeHtml(tk.price)}）</strong> 防止迴圈爆帳單。`
+              : `Spending ${fmtMoney(cost.monthly)}/mo? Catch runaway loops with <strong>${escapeHtml(tk.name)} (${escapeHtml(tk.price)})</strong>.`;
+          const ctaText = currentLang === 'zh' ? (tk.live ? '立即購買' : '查看防災工具包') : (tk.live ? 'Get Budget Guard' : 'See Budget Guard');
+          guardCtaEl.innerHTML = `<span>${msg}</span><a class="btn btn-primary btn-sm" href="${escapeHtml(tk.url)}"${tk.live ? ' target="_blank" rel="noopener"' : ''}>${ctaText}</a>`;
+        } else {
+          guardCtaEl.hidden = true;
+          guardCtaEl.innerHTML = '';
+        }
+      }
+
       if (breakevenBox) {
         const diff20 = cost.monthly - 20;
         const diff200 = cost.monthly - 200;
@@ -1160,6 +1206,9 @@
             .map(({ model: alt, cost: altCost }) => {
               const saved = cost.monthly - altCost.monthly;
               const pctStr = formatSavingsPct(altCost.monthly, cost.monthly);
+              const affLink = cfg.primaryAffiliate
+                ? `<a class="btn btn-sm" href="${escapeHtml(cfg.primaryAffiliate.url)}" target="_blank" rel="noopener sponsored">${escapeHtml(t('btnTryApi'))}</a>`
+                : '';
               return `<div class="savings-item">
                 <div>
                   <strong>${escapeHtml(formatModelLabel(alt.providerName, alt.displayName))}</strong>
@@ -1168,6 +1217,7 @@
                 <div class="savings-actions">
                   <span class="savings-badge">-${pctStr} (${fmtMoney(saved)})</span>
                   <button type="button" class="btn btn-sm" data-use-alt="${escapeHtml(alt.id)}">${escapeHtml(t('btnUse'))}</button>
+                  ${affLink}
                 </div>
               </div>`;
             })
@@ -1248,6 +1298,7 @@
         state.steps = p.steps;
         state.stepAdd = p.stepAdd;
         state.cachePct = p.cachePct;
+        setAdvancedOpen(true);
         render();
         showToast(I18N[currentLang].presets[key] || key);
       });
@@ -1425,6 +1476,8 @@
 
     let sortKey = 'blendedPer1M';
     let sortDir = 1;
+    let visibleLimit = 25;
+    const moreBtn = document.getElementById('btn-show-more-models');
 
     const providers = buildProviderList(models);
 
@@ -1457,8 +1510,23 @@
           return ((av || 0) - (bv || 0)) * sortDir;
         });
 
-      const shown = filtered.slice(0, 120);
-      if (countEl) countEl.textContent = `Showing ${shown.length} of ${filtered.length} matching models`;
+      const shown = filtered.slice(0, visibleLimit);
+      if (countEl) {
+        countEl.textContent =
+          currentLang === 'zh'
+            ? `顯示 ${shown.length} / ${filtered.length} 個模型`
+            : `Showing ${shown.length} of ${filtered.length} matching models`;
+      }
+      if (moreBtn) {
+        const remaining = filtered.length - shown.length;
+        if (remaining > 0) {
+          moreBtn.hidden = false;
+          moreBtn.textContent =
+            currentLang === 'zh' ? `顯示更多模型（尚餘 ${remaining} 筆）` : `Show more models (${remaining} left)`;
+        } else {
+          moreBtn.hidden = true;
+        }
+      }
 
       tbody.innerHTML = shown
         .map((m) => {
@@ -1496,9 +1564,15 @@
       });
     });
 
-    if (search) search.addEventListener('input', render);
-    if (provider) provider.addEventListener('change', render);
-    if (tier) tier.addEventListener('change', render);
+    if (moreBtn) {
+      moreBtn.addEventListener('click', () => {
+        visibleLimit += 50;
+        render();
+      });
+    }
+    if (search) search.addEventListener('input', () => { visibleLimit = 25; render(); });
+    if (provider) provider.addEventListener('change', () => { visibleLimit = 25; render(); });
+    if (tier) tier.addEventListener('change', () => { visibleLimit = 25; render(); });
     rerenderCallbacks.push(render);
     render();
   }

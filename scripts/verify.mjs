@@ -107,6 +107,10 @@ async function main() {
     'id="cache-info"',
     'id="btn-breakdown"',
     'id="breakdown-panel"',
+    'id="btn-toggle-advanced"',
+    'id="advanced-controls"',
+    'id="contextual-guard-cta"',
+    'id="btn-show-more-models"',
   ];
   for (const hook of homeHooks) {
     assert(homeHtml.includes(hook), `dist/index.html missing ${hook}`);
