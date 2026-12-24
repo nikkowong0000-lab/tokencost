@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TokenCost — AI API Cost Workbench &amp; Live LLM Pricing (2026-12-24)</title>
+  <meta name="description" content="Calculate AI API spend in seconds and switch to cheaper models with live daily pricing.">
+  <link rel="canonical" href="https://nikkowong0000-lab.github.io/tokencost/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TokenCost — AI API Cost Workbench &amp; Live LLM Pricing (2026-12-24)">
+  <meta property="og:description" content="Calculate AI API spend in seconds and switch to cheaper models with live daily pricing.">
+  <meta property="og:url" content="https://nikkowong0000-lab.github.io/tokencost/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="TokenCost — AI API Cost Workbench &amp; Live LLM Pricing (2026-12-24)">
+  <meta name="twitter:description" content="Calculate AI API spend in seconds and switch to cheaper models with live daily pricing.">
+  <script>(function(){try{var s=localStorage.getItem('tokencost-theme');var t=s||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="/tokencost/assets/styles.css?v=3d9cb170">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TokenCost","url":"https://nikkowong0000-lab.github.io/tokencost/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Calculate AI API spend in seconds and switch to cheaper models with live daily pricing."}</script>
+  
+</head>
+<body class="has-sticky-bar">
+  <header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/tokencost/">
+      <span class="brand-mark" aria-hidden="true">$</span>
+      <span>TokenCost</span>
+    </a>
+    <nav class="nav-links" id="site-nav" aria-label="Primary">
+      <a href="/tokencost/#calculator" data-i18n="navCalc">Calculator</a>
+      <a href="/tokencost/#compare-chart" data-i18n="navChart">Chart</a>
+      <a href="/tokencost/#models" data-i18n="navPricing">Pricing</a>
+      <a href="/tokencost/#comparisons" data-i18n="navCompare">Comparisons</a>
+      <a href="/tokencost/toolkit/" data-i18n="navToolkit">Budget Kit</a>
+    </nav>
+    <div class="header-controls">
+      <select id="currency-select" class="currency-select" aria-label="Currency">
+        <option value="USD">USD</option>
+        <option value="TWD">TWD</option>
+        <option value="EUR">EUR</option>
+        <option value="JPY">JPY</option>
+      </select>
+      <button type="button" id="lang-toggle" class="theme-toggle" aria-label="Toggle language">繁中</button>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" data-i18n="navMenu">Menu</button>
+    </div>
+  </div>
+</header>
+  <main>
+    
+<section class="hero">
+  <div class="container">
+    <h1 data-i18n="heroTitle">AI API Cost Workbench</h1>
+    <p class="hero-sub" data-i18n="heroSub">Estimate monthly API spend across 480 LLMs — model multi-step agent loops, cache hits, and hybrid model routing with live daily pricing.</p>
+    <p class="meta-line">Synced 2026-12-24 from OpenRouter public catalog · 65 providers · Press <code>/</code> to search models</p>
+    <p class="fx-note" id="fx-note" hidden></p>
+  </div>
+</section>
+
+<section class="section" id="calculator" style="padding-top:6px;">
+  <div class="container">
+    <div class="preset-bar" id="calc-presets" role="group" aria-label="Workload presets">
+      <span class="preset-label" data-i18n="presetLabel">Presets:</span>
+      <button type="button" class="preset-chip" data-preset="coding-agent">Coding Agent</button>
+      <button type="button" class="preset-chip" data-preset="support-bot">Support Chatbot</button>
+      <button type="button" class="preset-chip" data-preset="rag-qa">RAG Q&amp;A</button>
+      <button type="button" class="preset-chip" data-preset="batch-sum">Batch Summarizer</button>
+      <button type="button" class="preset-chip" data-preset="personal">Personal Assistant</button>
+    </div>
+
+    <div class="calc-grid">
+      <div class="panel">
+        <div class="quick-picks" id="model-quick-picks" aria-label="Quick pick popular providers"></div>
+
+        <div class="two-col field">
+          <div>
+            <label for="calc-provider" data-i18n="labelProvider">Provider</label>
+            <select id="calc-provider">
+              <option value="">All providers</option>
+            </select>
+          </div>
+          <div>
+            <label for="calc-model-filter" data-i18n="labelQuickFilter">Filter models</label>
+            <input id="calc-model-filter" type="search" placeholder="Filter 480 models...">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="calc-model" data-i18n="labelModel">Primary model</label>
+          <select id="calc-model">
+            <option value="openai/gpt-6.3-astra">OpenAI: GPT-6.3 Astra</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="calc-daily-reqs" id="daily-reqs-label">Daily requests</label>
+            <span class="hint tabular" data-i18n="hint30DayMonth">30-day month</span>
+          </div>
+          <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
+            <input id="calc-daily-reqs" type="number" min="0" step="10" value="1000">
+            <input id="calc-daily-range" type="range" min="10" max="50000" step="10" value="1000" aria-label="Daily requests slider">
+          </div>
+        </div>
+
+        <button type="button" class="advanced-toggle" id="btn-toggle-advanced" aria-expanded="false" aria-controls="advanced-controls" data-i18n="btnAdvancedOpen">Advanced: Agent, Tokens &amp; Cache</button>
+
+        <div class="advanced-controls" id="advanced-controls" hidden>
+          <div class="mode-tabs" role="tablist" aria-label="Workload mode">
+            <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="single" data-i18n="modeSingle">Single Call</button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="chat" data-i18n="modeChat">Multi-Turn Chat</button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="agent" data-i18n="modeAgent">Agent Loop</button>
+          </div>
+          <p class="mode-explainer" id="mode-explainer">One prompt in, one response out — ideal for extraction, summarization, and classification.</p>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="calc-input-tokens" id="input-tokens-label">Input tokens / request</label>
+              <span class="hint tabular" data-i18n="hintPromptContext">Prompt + context</span>
+            </div>
+            <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
+              <input id="calc-input-tokens" type="number" min="0" step="100" value="1500">
+              <input id="calc-input-range" type="range" min="100" max="50000" step="100" value="1500" aria-label="Input tokens slider">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="calc-output-tokens" data-i18n="labelOutTok">Output tokens / turn</label>
+              <span class="hint tabular" data-i18n="hintGenerated">Generated completion</span>
+            </div>
+            <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
+              <input id="calc-output-tokens" type="number" min="0" step="50" value="500">
+              <input id="calc-output-range" type="range" min="50" max="16000" step="50" value="500" aria-label="Output tokens slider">
+            </div>
+          </div>
+
+          <div class="field mode-fields" id="mode-chat-fields" hidden>
+            <div class="field-row">
+              <label for="calc-turns" data-i18n="labelTurns">Turns per conversation</label>
+              <span class="hint">Cumulative history</span>
+            </div>
+            <input id="calc-turns" type="number" min="1" max="100" step="1" value="6">
+          </div>
+
+          <div class="field mode-fields" id="mode-agent-fields" hidden>
+            <div class="two-col">
+              <div>
+                <label for="calc-steps" data-i18n="labelSteps">Tool steps / task</label>
+                <input id="calc-steps" type="number" min="1" max="100" step="1" value="8">
+              </div>
+              <div>
+                <label for="calc-step-add" data-i18n="labelStepAdd">Tokens added / step</label>
+                <input id="calc-step-add" type="number" min="0" step="100" value="1200">
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="calc-cache-pct" data-i18n="labelCache">Prompt cache hit rate</label>
+              <span class="hint tabular" id="cache-pct-label">0%</span>
+            </div>
+            <input id="calc-cache-pct" type="range" min="0" max="95" step="5" value="0" aria-label="Prompt cache hit percentage">
+            <div class="cache-info" id="cache-info"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="calc-sample-prompt" data-i18n="labelSamplePrompt">Optional: paste sample prompt</label>
+              <span id="prompt-token-estimate" class="hint">Paste text to auto-fill input tokens</span>
+            </div>
+            <textarea id="calc-sample-prompt" placeholder="Paste a system prompt or sample request to estimate token count..."></textarea>
+            <div class="prompt-tools">
+              <span class="hint" data-i18n="hintLocalTokens">Counts English, code, and CJK tokens locally</span>
+              <div style="display:flex;gap:6px;">
+                <a href="/tokencost/trimmer/">Prompt Trimmer</a> <button type="button" class="btn btn-sm" id="btn-trim-prompt" data-i18n="btnTrim">Trim Whitespace</button>
+                <button type="button" class="btn btn-sm" id="btn-clear-prompt" data-i18n="btnClear">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="capacity-warning" id="capacity-warning" role="alert" hidden></div>
+        <div class="cost-grid">
+          <div class="metric-box primary">
+            <div class="metric-label" data-i18n="metricMonth">Monthly cost (30d)</div>
+            <div class="metric-value" id="out-month">$0.00</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" data-i18n="metricYear">Annual cost (365d)</div>
+            <div class="metric-value" id="out-year">$0</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" data-i18n="metricDay">Daily cost</div>
+            <div class="metric-value" id="out-day">$0.00</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" id="out-unit-label">Per request</div>
+            <div class="metric-value" id="out-req">$0.00</div>
+          </div>
+        </div>
+
+        <div class="rate-strip tabular">
+          <span>Input: <strong id="out-rate-in">$8.00</strong>/1M</span>
+          <span>Output: <strong id="out-rate-out">$40.00</strong>/1M</span>
+          <span>Context: <strong id="out-ctx">1.1M</strong></span>
+        </div>
+
+        <div class="token-volume-summary" id="token-volume-summary">
+          <span>Monthly token volume loading...</span>
+        </div>
+
+        <div class="contextual-guard-cta" id="contextual-guard-cta" hidden></div>
+
+        <div class="breakeven-box" id="breakeven-box">
+          <div class="breakeven-row"><span>vs $20/mo Pro plan</span><strong>Calculating...</strong></div>
+          <div class="breakeven-row"><span>vs $200/mo Max plan</span><strong>Calculating...</strong></div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-sm" id="btn-breakdown" aria-expanded="false" aria-controls="breakdown-panel" data-i18n="btnBreakdown">View breakdown</button>
+          <button type="button" class="btn btn-sm" id="btn-copy-link" data-i18n="btnShare">Copy Share Link</button>
+          <button type="button" class="btn btn-sm" id="btn-copy-md" data-i18n="btnMd">Copy Markdown</button>
+          <button type="button" class="btn btn-sm" id="btn-export-csv" data-i18n="btnCsv">Export CSV</button>
+        </div>
+
+        <div class="breakdown-panel" id="breakdown-panel" hidden></div>
+
+        <h3 class="savings-heading" data-i18n="savingsTitle">Switch &amp; Save Alternatives</h3>
+        <div class="savings-list" id="savings-list">
+          <div class="savings-item">
+            <div>
+              <strong>Loading live alternatives...</strong>
+              <span class="savings-sub">Sorted by context fit and monthly savings</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="router-box">
+          <h3 data-i18n="routerTitle">Hybrid Model Router</h3>
+          <p data-i18n="routerDesc">Split traffic between your primary model and a secondary model to compare combined monthly spend.</p>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="router-budget-model" data-i18n="routerModel">Secondary model</label>
+            <select id="router-budget-model"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <div class="field-row">
+              <label for="router-pct" data-i18n="routerPct">Traffic routed to secondary model</label>
+              <span class="hint tabular" id="router-pct-label">75%</span>
+            </div>
+            <input id="router-pct" type="range" min="0" max="95" step="5" value="75">
+          </div>
+          <div class="router-metrics">
+            <div class="router-metric"><span data-i18n="routerPrimary">Pure Primary</span><strong id="router-primary-cost">$0.00</strong></div>
+            <div class="router-metric"><span data-i18n="routerHybrid">Hybrid Split</span><strong id="router-hybrid-cost">$0.00</strong></div>
+            <div class="router-metric" id="router-saved-card"><span id="router-saved-label">Monthly Diff</span><strong id="router-saved-cost">$0.00</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="compare-chart">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="chartTitle">Cross-Provider Cost at This Exact Workload</h2>
+        <p data-i18n="chartDesc">Click any bar to switch the active model</p>
+      </div>
+      <div class="scale-toggle" id="chart-scale-toggle" role="group" aria-label="Chart scale">
+        <button type="button" class="active" data-chart-scale="linear">Linear</button>
+        <button type="button" data-chart-scale="log">Log</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="chart-list" id="live-chart">
+        <p class="hint" style="margin:0;">Loading live cross-provider comparison...</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+<section class="section" id="comparisons">
+  <div class="container">
+    <div class="section-head">
+      <h2 data-i18n="compTitle">Popular Head-to-Head Comparisons</h2>
+      <p>120 auto-generated pricing breakdowns</p>
+    </div>
+    <div class="link-grid">
+      <a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-anthropic-claude-opus-5-6/">
+        <strong>GPT-6.3 Astra vs Claude Opus 5.6</strong>
+        <span data-blended-a="16" data-blended-b="8">$16.00 vs $8.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-google-gemini-helium/">
+        <strong>GPT-6.3 Astra vs Gemini Helium</strong>
+        <span data-blended-a="16" data-blended-b="3">$16.00 vs $3.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-deepseek-deepseek-v4-1-flash-1214/">
+        <strong>GPT-6.3 Astra vs DeepSeek V4.1 Flash 1214</strong>
+        <span data-blended-a="16" data-blended-b="0.04">$16.00 vs $0.040 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-x-ai-grok-4-7/">
+        <strong>GPT-6.3 Astra vs Grok 4.7</strong>
+        <span data-blended-a="16" data-blended-b="3">$16.00 vs $3.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-meta-llama-llama-4-maverick/">
+        <strong>GPT-6.3 Astra vs Llama 4 Maverick</strong>
+        <span data-blended-a="16" data-blended-b="0.5125">$16.00 vs $0.512 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-mistralai-mistral-5-flash/">
+        <strong>GPT-6.3 Astra vs Mistral 5 Flash</strong>
+        <span data-blended-a="16" data-blended-b="0.123">$16.00 vs $0.123 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-qwen-qwen4-35b-a3b/">
+        <strong>GPT-6.3 Astra vs Qwen4 35B A3B</strong>
+        <span data-blended-a="16" data-blended-b="0.0525">$16.00 vs $0.052 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-openai-gpt-6-2-astra-pro/">
+        <strong>GPT-6.3 Astra vs GPT-6.2 Astra Pro</strong>
+        <span data-blended-a="16" data-blended-b="16">$16.00 vs $16.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-anthropic-claude-sonnet-5-6/">
+        <strong>GPT-6.3 Astra vs Claude Sonnet 5.6</strong>
+        <span data-blended-a="16" data-blended-b="4">$16.00 vs $4.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-google-gemini-nano-banana-3/">
+        <strong>GPT-6.3 Astra vs Nano Banana 3</strong>
+        <span data-blended-a="16" data-blended-b="3">$16.00 vs $3.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-deepseek-deepseek-v4-pro-0813/">
+        <strong>GPT-6.3 Astra vs DeepSeek V4 Pro 0813</strong>
+        <span data-blended-a="16" data-blended-b="0.99">$16.00 vs $0.990 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-x-ai-grok-4-6/">
+        <strong>GPT-6.3 Astra vs Grok 4.6</strong>
+        <span data-blended-a="16" data-blended-b="3">$16.00 vs $3.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-meta-llama-llama-4-scout/">
+        <strong>GPT-6.3 Astra vs Llama 4 Scout</strong>
+        <span data-blended-a="16" data-blended-b="0.15">$16.00 vs $0.150 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-mistralai-mistral-5-nano/">
+        <strong>GPT-6.3 Astra vs Mistral 5 Nano</strong>
+        <span data-blended-a="16" data-blended-b="0.0615">$16.00 vs $0.061 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/openai-gpt-6-3-astra-vs-qwen-qwen4-max/">
+        <strong>GPT-6.3 Astra vs Qwen4 Max</strong>
+        <span data-blended-a="16" data-blended-b="2.13">$16.00 vs $2.13 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-google-gemini-helium/">
+        <strong>Claude Opus 5.6 vs Gemini Helium</strong>
+        <span data-blended-a="8" data-blended-b="3">$8.00 vs $3.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-deepseek-deepseek-v4-1-flash-1214/">
+        <strong>Claude Opus 5.6 vs DeepSeek V4.1 Flash 1214</strong>
+        <span data-blended-a="8" data-blended-b="0.04">$8.00 vs $0.040 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-x-ai-grok-4-7/">
+        <strong>Claude Opus 5.6 vs Grok 4.7</strong>
+        <span data-blended-a="8" data-blended-b="3">$8.00 vs $3.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-meta-llama-llama-4-maverick/">
+        <strong>Claude Opus 5.6 vs Llama 4 Maverick</strong>
+        <span data-blended-a="8" data-blended-b="0.5125">$8.00 vs $0.512 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-mistralai-mistral-5-flash/">
+        <strong>Claude Opus 5.6 vs Mistral 5 Flash</strong>
+        <span data-blended-a="8" data-blended-b="0.123">$8.00 vs $0.123 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-qwen-qwen4-35b-a3b/">
+        <strong>Claude Opus 5.6 vs Qwen4 35B A3B</strong>
+        <span data-blended-a="8" data-blended-b="0.0525">$8.00 vs $0.052 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-openai-gpt-6-2-astra-pro/">
+        <strong>Claude Opus 5.6 vs GPT-6.2 Astra Pro</strong>
+        <span data-blended-a="8" data-blended-b="16">$8.00 vs $16.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-anthropic-claude-sonnet-5-6/">
+        <strong>Claude Opus 5.6 vs Claude Sonnet 5.6</strong>
+        <span data-blended-a="8" data-blended-b="4">$8.00 vs $4.00 blended 3:1 / 1M</span>
+      </a>
+<a class="link-tile" href="/tokencost/compare/anthropic-claude-opus-5-6-vs-google-gemini-nano-banana-3/">
+        <strong>Claude Opus 5.6 vs Nano Banana 3</strong>
+        <span data-blended-a="8" data-blended-b="3">$8.00 vs $3.00 blended 3:1 / 1M</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="models">
+  <div class="container">
+    <div class="section-head">
+      <h2 data-i18n="dirTitle">Live LLM Pricing Directory</h2>
+      <p id="table-count">Showing 25 of 480 models</p>
+    </div>
+    <div class="filter-bar">
+      <input id="table-search" type="search" placeholder="Search model name or ID (press / to focus)">
+      <select id="table-provider" aria-label="Filter by provider">
+        <option value="">All providers</option>
+      </select>
+      <select id="table-tier" aria-label="Filter by tier">
+        <option value="">All tiers</option>
+        <option value="free">Free</option>
+        <option value="budget">Budget</option>
+        <option value="balanced">Balanced</option>
+        <option value="flagship">Flagship</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th><button type="button" data-sort="displayName">Model</button></th>
+            <th><button type="button" data-sort="providerName">Provider</button></th>
+            <th class="num"><button type="button" data-sort="inputPer1M">Input / 1M</button></th>
+            <th class="num"><button type="button" data-sort="outputPer1M">Output / 1M</button></th>
+            <th class="num hide-sm"><button type="button" data-sort="contextLength">Context</button></th>
+            <th class="hide-sm">Tier</th>
+            <th class="num">Action</th>
+          </tr>
+        </thead>
+        <tbody id="models-tbody">
+          <tr>
+            <td><strong>GPT-6.2 Cyber</strong><br><span class="hint mono">openai/gpt-6.2-cyber</span></td>
+            <td>OpenAI</td>
+            <td class="num">$40.00</td>
+            <td class="num">$200.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-cyber">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong><a href="/tokencost/models/openai-gpt-6-3-astra/">GPT-6.3 Astra</a></strong><br><span class="hint mono">openai/gpt-6.3-astra</span></td>
+            <td>OpenAI</td>
+            <td class="num">$8.00</td>
+            <td class="num">$40.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.3-astra">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.3 Astra (batch)</strong><br><span class="hint mono">openai/gpt-6.3-astra:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$4.00</td>
+            <td class="num">$20.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.3-astra:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong><a href="/tokencost/models/openai-gpt-6-2-astra-pro/">GPT-6.2 Astra Pro</a></strong><br><span class="hint mono">openai/gpt-6.2-astra-pro</span></td>
+            <td>OpenAI</td>
+            <td class="num">$8.00</td>
+            <td class="num">$40.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-astra-pro">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.2 Astra Pro (batch)</strong><br><span class="hint mono">openai/gpt-6.2-astra-pro:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$4.00</td>
+            <td class="num">$20.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-astra-pro:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong><a href="/tokencost/models/openai-gpt-6-2-astra/">GPT-6.2 Astra</a></strong><br><span class="hint mono">openai/gpt-6.2-astra</span></td>
+            <td>OpenAI</td>
+            <td class="num">$8.00</td>
+            <td class="num">$40.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-astra">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.2 Astra (batch)</strong><br><span class="hint mono">openai/gpt-6.2-astra:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$4.00</td>
+            <td class="num">$20.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-astra:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong><a href="/tokencost/models/openai-gpt-6-2-sol-pro/">GPT-6.2 Sol Pro</a></strong><br><span class="hint mono">openai/gpt-6.2-sol-pro</span></td>
+            <td>OpenAI</td>
+            <td class="num">$2.00</td>
+            <td class="num">$10.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-sol-pro">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.2 Sol Pro (batch)</strong><br><span class="hint mono">openai/gpt-6.2-sol-pro:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$1.00</td>
+            <td class="num">$5.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-balanced">balanced</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-sol-pro:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong><a href="/tokencost/models/openai-gpt-6-2-sol/">GPT-6.2 Sol</a></strong><br><span class="hint mono">openai/gpt-6.2-sol</span></td>
+            <td>OpenAI</td>
+            <td class="num">$2.00</td>
+            <td class="num">$10.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-sol">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.2 Sol (batch)</strong><br><span class="hint mono">openai/gpt-6.2-sol:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$1.00</td>
+            <td class="num">$5.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-balanced">balanced</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.2-sol:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-5.6 Cyber</strong><br><span class="hint mono">openai/gpt-5.6-cyber</span></td>
+            <td>OpenAI</td>
+            <td class="num">$12.50</td>
+            <td class="num">$75.00</td>
+            <td class="num hide-sm">400K</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-5.6-cyber">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong><a href="/tokencost/models/openai-gpt-6-1-terra-pro/">GPT-6.1 Terra Pro</a></strong><br><span class="hint mono">openai/gpt-6.1-terra-pro</span></td>
+            <td>OpenAI</td>
+            <td class="num">$1.00</td>
+            <td class="num">$5.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-balanced">balanced</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.1-terra-pro">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.1 Terra Pro (batch)</strong><br><span class="hint mono">openai/gpt-6.1-terra-pro:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$0.500</td>
+            <td class="num">$2.50</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-balanced">balanced</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.1-terra-pro:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong><a href="/tokencost/models/openai-gpt-6-1-terra/">GPT-6.1 Terra</a></strong><br><span class="hint mono">openai/gpt-6.1-terra</span></td>
+            <td>OpenAI</td>
+            <td class="num">$1.00</td>
+            <td class="num">$5.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-balanced">balanced</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.1-terra">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.1 Terra (batch)</strong><br><span class="hint mono">openai/gpt-6.1-terra:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$0.500</td>
+            <td class="num">$2.50</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-balanced">balanced</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.1-terra:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong><a href="/tokencost/models/openai-gpt-6-1-sol-pro/">GPT-6.1 Sol Pro</a></strong><br><span class="hint mono">openai/gpt-6.1-sol-pro</span></td>
+            <td>OpenAI</td>
+            <td class="num">$2.00</td>
+            <td class="num">$10.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.1-sol-pro">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.1 Sol Pro (batch)</strong><br><span class="hint mono">openai/gpt-6.1-sol-pro:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$1.00</td>
+            <td class="num">$5.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-balanced">balanced</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.1-sol-pro:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.1 Sol</strong><br><span class="hint mono">openai/gpt-6.1-sol</span></td>
+            <td>OpenAI</td>
+            <td class="num">$2.00</td>
+            <td class="num">$10.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.1-sol">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6.1 Sol (batch)</strong><br><span class="hint mono">openai/gpt-6.1-sol:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$1.00</td>
+            <td class="num">$5.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-balanced">balanced</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6.1-sol:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6 Luna Pro</strong><br><span class="hint mono">openai/gpt-6-luna-pro</span></td>
+            <td>OpenAI</td>
+            <td class="num">$0.100</td>
+            <td class="num">$0.500</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-budget">budget</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6-luna-pro">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6 Luna Pro (batch)</strong><br><span class="hint mono">openai/gpt-6-luna-pro:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$0.050</td>
+            <td class="num">$0.250</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-budget">budget</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6-luna-pro:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6 Luna</strong><br><span class="hint mono">openai/gpt-6-luna</span></td>
+            <td>OpenAI</td>
+            <td class="num">$0.100</td>
+            <td class="num">$0.500</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-budget">budget</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6-luna">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6 Luna (batch)</strong><br><span class="hint mono">openai/gpt-6-luna:batch</span></td>
+            <td>OpenAI</td>
+            <td class="num">$0.050</td>
+            <td class="num">$0.250</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-budget">budget</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6-luna:batch">Calc</button></td>
+          </tr>
+<tr>
+            <td><strong>GPT-6 Sol Pro</strong><br><span class="hint mono">openai/gpt-6-sol-pro</span></td>
+            <td>OpenAI</td>
+            <td class="num">$2.00</td>
+            <td class="num">$10.00</td>
+            <td class="num hide-sm">1.1M</td>
+            <td class="hide-sm"><span class="tier-tag tier-flagship">flagship</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="openai/gpt-6-sol-pro">Calc</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-more-wrap">
+      <button type="button" class="btn btn-sm" id="btn-show-more-models" hidden>Show more models</button>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="stack">
+  <div class="container">
+    <div class="section-head">
+      <h2>Recommended AI Infrastructure</h2>
+      <p>Developer platforms to route, host, or monitor your LLM stack</p>
+    </div>
+    <div class="promo-grid">
+      <article class="promo-card">
+        <div>
+          <span class="tier-tag">Unified API</span>
+          <h3>OpenRouter</h3>
+          <p>Access 300+ models from one API key with zero markup routing and instant fallback.</p>
+        </div>
+        <div>
+          <a class="btn btn-sm" href="https://openrouter.ai/" target="_blank" rel="noopener sponsored">Explore OpenRouter</a>
+        </div>
+      </article>
+<article class="promo-card">
+        <div>
+          <span class="tier-tag">GPU Cloud</span>
+          <h3>RunPod</h3>
+          <p>Self-host open-weight models on serverless GPUs when token volume outgrows API billing.</p>
+        </div>
+        <div>
+          <a class="btn btn-sm" href="https://www.runpod.io/" target="_blank" rel="noopener sponsored">Compare GPU Pricing</a>
+        </div>
+      </article>
+<article class="promo-card">
+        <div>
+          <span class="tier-tag">Hosting</span>
+          <h3>DigitalOcean</h3>
+          <p>Deploy AI wrappers, proxies, and budget-guard cron jobs on predictable cloud droplets.</p>
+        </div>
+        <div>
+          <a class="btn btn-sm" href="https://www.digitalocean.com/" target="_blank" rel="noopener sponsored">View Cloud Plans</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="toolkit-banner">
+      <div>
+        <h2>AI API Budget Guard Kit ($12)</h2>
+        <p>One-time purchase. Zero-dependency scripts, CSV planner, and daily GitHub Actions alert workflow.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="/tokencost/toolkit/">See What's Included</a>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="mobile-sticky-bar" id="mobile-sticky-bar" aria-live="polite">
+  <div class="mobile-sticky-meta">
+    <div class="mobile-sticky-label" data-i18n="metricMonth">Monthly cost</div>
+    <div class="mobile-sticky-values">
+      <strong id="mobile-out-month">$0.00</strong>
+      <span class="mobile-sticky-delta" id="mobile-router-delta"></span>
+    </div>
+  </div>
+  <a href="#out-month" class="btn btn-primary btn-sm" data-i18n="btnDetails">Details</a>
+</div>
+
+  </main>
+  <footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <strong>TokenCost</strong> · Live rates for 480 AI models · Updated 2026-12-24
+    </div>
+    <div class="footer-links">
+      <a href="/tokencost/">Home</a>
+      <a href="/tokencost/toolkit/">AI API Budget Guard Kit</a>
+      <a href="/tokencost/trimmer/">Prompt Trimmer</a> <a href="/tokencost/sitemap.xml">Sitemap</a>
+      <a href="https://github.com/nikkowong0000-lab/tokencost" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+  <script>window.__TOKENCOST__ = {"basePath":"/tokencost","defaultModelId":"openai/gpt-6.3-astra","updatedAt":"2026-12-24","primaryAffiliate":{"name":"OpenRouter","url":"https://openrouter.ai/"},"toolkit":{"name":"AI API Budget Guard Kit","price":"$12","url":"https://nikkowong.gumroad.com/l/budget-guard-kit","live":true}};</script>
+  <script src="/tokencost/assets/app.js?v=47f61726" defer></script>
+</body>
+</html>

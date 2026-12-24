@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nikkowong0000-lab.github.io/tokencost/sitemap.xml

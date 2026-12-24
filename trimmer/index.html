@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prompt Trimmer · TokenCost</title><link rel="stylesheet" href="/tokencost/assets/styles.css"><style>*{box-sizing:border-box}body{margin:auto;max-width:980px;padding:5vw 22px;background:#f5f7f6;color:#142d30;font:17px/1.55 system-ui}a,b{color:#00695d}nav{display:flex;gap:24px;flex-wrap:wrap}h1{font-size:clamp(34px,6vw,58px);line-height:1.08;letter-spacing:-.045em}section,article{background:white;padding:22px;border:1px solid #d3dfdb;border-radius:16px;margin:16px 0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:16px}textarea,input,select,button{font:inherit;width:100%;padding:10px;border:1px solid #9dbab4;border-radius:8px}textarea{height:205px}button{cursor:pointer;background:#00695d;color:white}output{font-size:1.25em;display:block;font-weight:600}small{color:#496261}article{border-left:5px solid #008477}</style><main><nav><a href="../">← TokenCost</a><a href="../toolkit/">Budget Guard</a></nav><h1>Prompt Trimmer</h1>Review every change. Text stays in this tab. Code fences are preserved.
+<section><label>Original · 原文<textarea id="original" placeholder="Paste a system prompt"></textarea></label><label>Edited · 精簡版<textarea id="edited" readonly></textarea></label></section>
+<section><label>Calls / month<input id="calls" type="number" min="0" value="10000"></label><button id="sample">Try example</button><button id="copy">Copy edited text</button></section><output id="totals"></output><small>Estimated input tokens · 約每 4 個英文字符或每個中文字 1 token。Savings assume uncached input at listed rates. Verify wording before use.</small><article><p>GPT-6.3 Astra · $8/M → <b data-rate="8"></b></p><p>Claude Opus 5.6 · $4/M → <b data-rate="4"></b></p><p>Gemini Helium · $1.5/M → <b data-rate="1.5"></b></p><p>DeepSeek V4.1 Flash 1214 · $0.02/M → <b data-rate="0.02"></b></p><p>Grok 4.7 · $2/M → <b data-rate="2"></b></p><p>Llama 4 Maverick · $0.35/M → <b data-rate="0.35"></b></p><p>Mistral 5 Flash · $0.084/M → <b data-rate="0.084"></b></p><p>Qwen4 35B A3B · $0.02/M → <b data-rate="0.02"></b></p><p>GPT-6.2 Astra Pro · $8/M → <b data-rate="8"></b></p><p>Claude Sonnet 5.6 · $2/M → <b data-rate="2"></b></p></article>
+<script>
+const get=id=>document.getElementById(id)
+const count=text=>Math.ceil((text.replace(/[^\x00-\x7F]/gu,'xxxx').length)/4)
+function update(){
+ const seen=new Set()
+ let code=false, duplicates=0, fillers=0
+ const raw=get('original').value
+ const clean=raw.split('\n').map(line=>{
+  if(/^\s*(```|~~~)/.test(line)){code=!code;return line}
+  if(code || /^( {4}|\t)/.test(line))return line
+  return line.replace(/[ \t]{2,}/g,' ').trimEnd().split(/(?<=[.!?])\s+|(?<=[。！？])/u).map(part=>part.replace(/^(?:(?:please|kindly|could you please)\s+|請幫我)/i,()=>{fillers++;return ''})).filter(part=>{
+   if(!/[.!?。！？]$/.test(part))return true
+   if(seen.has(part)){duplicates++;return false}
+   seen.add(part);return true
+  }).join(' ')
+ }).join('\n')
+ get('edited').value=clean
+ const before=count(raw),after=count(clean)
+ get('totals').textContent=before+' → '+after+' tokens · '+duplicates+' repeats · '+fillers+' fillers'
+ const calls=get('calls').valueAsNumber
+ for(const row of document.querySelectorAll('[data-rate]')){
+ row.textContent=Number.isSafeInteger(calls)&&calls>=0?'$'+((before-after)*calls*Number(row.dataset.rate)/1e6).toFixed(6)+' / month':'Enter whole calls ≥ 0'
+ }
+}
+get('sample').onclick=()=>{get('original').value='Please summarize   this. Return JSON. Return JSON.';update()}
+get('copy').onclick=async()=>{try{await navigator.clipboard.writeText(get('edited').value);get('copy').textContent='Copied'}catch{get('edited').select();get('copy').textContent='Press Ctrl+C'}}
+document.oninput=update
+update()
+</script></main></html>

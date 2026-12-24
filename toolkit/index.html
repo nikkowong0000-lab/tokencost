@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI API Budget Guard Kit ($12) — TokenCost</title>
+  <meta name="description" content="One-time purchase. Zero-dependency scripts, CSV planner, and daily GitHub Actions alert workflow.">
+  <link rel="canonical" href="https://nikkowong0000-lab.github.io/tokencost/toolkit/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI API Budget Guard Kit ($12) — TokenCost">
+  <meta property="og:description" content="One-time purchase. Zero-dependency scripts, CSV planner, and daily GitHub Actions alert workflow.">
+  <meta property="og:url" content="https://nikkowong0000-lab.github.io/tokencost/toolkit/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="AI API Budget Guard Kit ($12) — TokenCost">
+  <meta name="twitter:description" content="One-time purchase. Zero-dependency scripts, CSV planner, and daily GitHub Actions alert workflow.">
+  <script>(function(){try{var s=localStorage.getItem('tokencost-theme');var t=s||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="/tokencost/assets/styles.css?v=3d9cb170">
+  
+  
+</head>
+<body>
+  <header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/tokencost/">
+      <span class="brand-mark" aria-hidden="true">$</span>
+      <span>TokenCost</span>
+    </a>
+    <nav class="nav-links" id="site-nav" aria-label="Primary">
+      <a href="/tokencost/#calculator" data-i18n="navCalc">Calculator</a>
+      <a href="/tokencost/#compare-chart" data-i18n="navChart">Chart</a>
+      <a href="/tokencost/#models" data-i18n="navPricing">Pricing</a>
+      <a href="/tokencost/#comparisons" data-i18n="navCompare">Comparisons</a>
+      <a href="/tokencost/toolkit/" data-i18n="navToolkit">Budget Kit</a>
+    </nav>
+    <div class="header-controls">
+      <select id="currency-select" class="currency-select" aria-label="Currency">
+        <option value="USD">USD</option>
+        <option value="TWD">TWD</option>
+        <option value="EUR">EUR</option>
+        <option value="JPY">JPY</option>
+      </select>
+      <button type="button" id="lang-toggle" class="theme-toggle" aria-label="Toggle language">繁中</button>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" data-i18n="navMenu">Menu</button>
+    </div>
+  </div>
+</header>
+  <main>
+    
+<div class="container">
+  <div class="breadcrumb"><a href="/tokencost/">Home</a> / Digital Kits</div>
+  <section class="hero" style="padding-top:12px;">
+    <h1>AI API Budget Guard Kit</h1>
+    <p class="hero-sub">Check spend on a schedule. Alerts do not stop requests. A zero-dependency Node.js spend monitor, GitHub Actions daily alert workflow, and multi-model cost planner.</p>
+    <p class="meta-line">One-time purchase · $12 USD · No subscription required</p>
+  </section>
+
+  <section class="section" style="padding-top:10px;">
+    <div class="calc-grid">
+      <div class="panel">
+        <h2 style="margin-top:0;font-size:19px;">What's Inside the Zip</h2>
+        <ul style="padding-left:18px;margin:10px 0 18px;color:var(--ink-muted);">
+          <li><strong>budget-guard.mjs</strong> — Zero-dependency Node.js 20+ CLI supporting OpenRouter API usage checks and local CSV/JSON logs.</li>
+          <li><strong>daily-budget-check.yml</strong> — Drop-in GitHub Actions workflow running every morning on free runners.</li>
+          <li><strong>cost-planner-template.csv</strong> — Google Sheets / Excel template with pre-built formulas for multi-model monthly spend projections.</li>
+          <li><strong>README.md</strong> — 5-minute setup guide with Slack and Discord webhook examples.</li>
+        </ul>
+        <a class="btn btn-primary" href="https://nikkowong.gumroad.com/l/budget-guard-kit" target="_blank" rel="noopener">Get the Kit — $12</a>
+      </div>
+
+      <div class="panel" id="budget-sim">
+        <div class="field-row" style="margin-bottom:10px;">
+          <h2 style="margin:0;font-size:19px;" data-i18n="simTitle">Interactive Alert Simulator</h2>
+          <span id="sim-status-badge" class="budget-sim-status warning">WARNING</span>
+        </div>
+        <div class="sim-validation-error" id="sim-validation-error" role="alert" hidden></div>
+        <div class="two-col field">
+          <div>
+            <label for="sim-daily-spend" data-i18n="simDailySpend">Daily spend (USD)</label>
+            <input id="sim-daily-spend" type="number" min="0" step="0.5" value="4.35">
+          </div>
+          <div>
+            <label for="sim-daily-limit" data-i18n="simDailyLimit">Daily limit (USD)</label>
+            <input id="sim-daily-limit" type="number" min="0.01" step="1" value="5">
+          </div>
+        </div>
+        <div class="two-col field">
+          <div>
+            <label for="sim-month-spend" data-i18n="simMonthSpend">Monthly spend (USD)</label>
+            <input id="sim-month-spend" type="number" min="0" step="5" value="68.4">
+          </div>
+          <div>
+            <label for="sim-month-limit" data-i18n="simMonthLimit">Monthly limit (USD)</label>
+            <input id="sim-month-limit" type="number" min="0.01" step="5" value="100">
+          </div>
+        </div>
+        <pre class="code-block" id="sim-output">[AI API Budget Guard] Status: WARNING
+Source: OpenRouter API (/api/v1/auth/key)
+Daily:   $4.35 / $5.00 (87.0%)
+Monthly: $68.40 / $100.00 (68.4%)
+Alerts:
+  - Daily spend $4.35 reached 87% of $5.00</pre>
+        <p class="hint">Exit code <code>0</code> on OK/WARNING, <code>2</code> on AT_LIMIT/CRITICAL so CI workflows can trigger downstream actions.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="toolkit-banner">
+      <div>
+        <h2>Zero-Cost pSEO Auto-Site Boilerplate ($19)</h2>
+        <p>Build a directory from structured data with Node.js and GitHub Actions. Source also available in the public TokenCost repository.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://nikkowong.gumroad.com/l/pseo-pages-kit" target="_blank" rel="noopener">Get Boilerplate — $19</a>
+      </div>
+    </div>
+  </section>
+  
+  <section class="section">
+    <div class="toolkit-banner">
+      <div>
+        <h2>Developer Workflows</h2>
+        <p>10 Markdown review checklists with AI prompts and 5 CSV trackers for API costs, RAG evaluation and experiments. Includes English examples and import instructions.</p>
+      </div>
+      <a class="btn btn-primary" href="https://nikkowong.gumroad.com/l/developer-workflows-kit" target="_blank" rel="noopener">Get 15 templates — $12</a>
+    </div>
+  </section>
+</div>
+<section class="section" id="stack">
+  <div class="container">
+    <div class="section-head">
+      <h2>Recommended AI Infrastructure</h2>
+      <p>Developer platforms to route, host, or monitor your LLM stack</p>
+    </div>
+    <div class="promo-grid">
+      <article class="promo-card">
+        <div>
+          <span class="tier-tag">Unified API</span>
+          <h3>OpenRouter</h3>
+          <p>Access 300+ models from one API key with zero markup routing and instant fallback.</p>
+        </div>
+        <div>
+          <a class="btn btn-sm" href="https://openrouter.ai/" target="_blank" rel="noopener sponsored">Explore OpenRouter</a>
+        </div>
+      </article>
+<article class="promo-card">
+        <div>
+          <span class="tier-tag">GPU Cloud</span>
+          <h3>RunPod</h3>
+          <p>Self-host open-weight models on serverless GPUs when token volume outgrows API billing.</p>
+        </div>
+        <div>
+          <a class="btn btn-sm" href="https://www.runpod.io/" target="_blank" rel="noopener sponsored">Compare GPU Pricing</a>
+        </div>
+      </article>
+<article class="promo-card">
+        <div>
+          <span class="tier-tag">Hosting</span>
+          <h3>DigitalOcean</h3>
+          <p>Deploy AI wrappers, proxies, and budget-guard cron jobs on predictable cloud droplets.</p>
+        </div>
+        <div>
+          <a class="btn btn-sm" href="https://www.digitalocean.com/" target="_blank" rel="noopener sponsored">View Cloud Plans</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+  </main>
+  <footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <strong>TokenCost</strong> · Live rates for 480 AI models · Updated 2026-12-24
+    </div>
+    <div class="footer-links">
+      <a href="/tokencost/">Home</a>
+      <a href="/tokencost/toolkit/">AI API Budget Guard Kit</a>
+      <a href="/tokencost/trimmer/">Prompt Trimmer</a> <a href="/tokencost/sitemap.xml">Sitemap</a>
+      <a href="https://github.com/nikkowong0000-lab/tokencost" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+  <script>window.__TOKENCOST__ = {"basePath":"/tokencost","defaultModelId":"","updatedAt":"2026-12-24","primaryAffiliate":{"name":"OpenRouter","url":"https://openrouter.ai/"},"toolkit":{"name":"AI API Budget Guard Kit","price":"$12","url":"https://nikkowong.gumroad.com/l/budget-guard-kit","live":true}};</script>
+  <script src="/tokencost/assets/app.js?v=47f61726" defer></script>
+</body>
+</html>
