@@ -6499,7 +6499,7 @@
       "cacheReadPer1M": 0.05,
       "blendedPer1M": 1.38,
       "contextLength": 1048576,
-      "maxOutput": 943718,
+      "maxOutput": 524288,
       "modality": "text+image+video->text",
       "isOpenWeight": false,
       "created": 1796311489,
