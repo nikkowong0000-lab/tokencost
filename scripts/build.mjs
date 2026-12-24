@@ -20,6 +20,22 @@ function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
+function formatSavingsPct(cheaper, pricier) {
+  if (!Number.isFinite(cheaper) || !Number.isFinite(pricier) || pricier <= 0) return '0%';
+  if (cheaper <= 0) return '100%';
+  const raw = ((pricier - cheaper) / pricier) * 100;
+  if (raw >= 99) return `${Math.min(99.99, raw).toFixed(2)}%`;
+  return `${Math.round(raw)}%`;
+}
+
+function formatModelLabel(providerName, displayName) {
+  const p = String(providerName || '').trim();
+  const d = String(displayName || '').trim();
+  if (!p) return d;
+  if (d.toLowerCase().startsWith(p.toLowerCase())) return d;
+  return `${p} ${d}`;
+}
+
 function fmtRate(v) {
   if (!Number.isFinite(v)) return '$0.00';
   if (v === 0) return 'Free';
@@ -263,7 +279,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 <section class="hero">
   <div class="container">
     <h1 data-i18n="heroTitle">AI API Cost Workbench</h1>
-    <p class="hero-sub" data-i18n="heroSub">Model single calls, multi-turn chats, and agent loops across ${data.totalModels} LLMs — then test hybrid routing and break-even against flat subscriptions.</p>
+    <p class="hero-sub" data-i18n="heroSub">Estimate monthly API spend across ${data.totalModels} LLMs — model multi-step agent loops, cache hits, and hybrid model routing with live daily pricing.</p>
     <p class="meta-line">Synced ${esc(data.updatedAt)} from OpenRouter public catalog · ${data.providers.length} providers · Press <code>/</code> to search models</p>
     <p class="fx-note" id="fx-note" hidden></p>
   </div>
@@ -314,7 +330,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
         <div class="field">
           <div class="field-row">
             <label for="calc-input-tokens" id="input-tokens-label">Input tokens / request</label>
-            <span class="hint tabular">Prompt + context</span>
+            <span class="hint tabular" data-i18n="hintPromptContext">Prompt + context</span>
           </div>
           <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
             <input id="calc-input-tokens" type="number" min="0" step="100" value="1500">
@@ -325,7 +341,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
         <div class="field">
           <div class="field-row">
             <label for="calc-output-tokens" data-i18n="labelOutTok">Output tokens / turn</label>
-            <span class="hint tabular">Generated completion</span>
+            <span class="hint tabular" data-i18n="hintGenerated">Generated completion</span>
           </div>
           <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
             <input id="calc-output-tokens" type="number" min="0" step="50" value="500">
@@ -357,7 +373,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
         <div class="field">
           <div class="field-row">
             <label for="calc-daily-reqs" id="daily-reqs-label">Daily requests</label>
-            <span class="hint tabular">30-day month</span>
+            <span class="hint tabular" data-i18n="hint30DayMonth">30-day month</span>
           </div>
           <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
             <input id="calc-daily-reqs" type="number" min="0" step="10" value="1000">
@@ -381,7 +397,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
           </div>
           <textarea id="calc-sample-prompt" placeholder="Paste a system prompt or sample request to estimate token count..."></textarea>
           <div class="prompt-tools">
-            <span class="hint">Counts English, code, and CJK tokens locally</span>
+            <span class="hint" data-i18n="hintLocalTokens">Counts English, code, and CJK tokens locally</span>
             <div style="display:flex;gap:6px;">
               <a href="${basePath}/trimmer/">Prompt Trimmer</a> <button type="button" class="btn btn-sm" id="btn-trim-prompt" data-i18n="btnTrim">Trim Whitespace</button>
               <button type="button" class="btn btn-sm" id="btn-clear-prompt" data-i18n="btnClear">Clear</button>
@@ -735,12 +751,16 @@ function buildComparePageHtml(config, basePath, data, comp, allComparisons) {
   const moA = monthlyCost(a, 1500, 500, baseReqs);
   const moB = monthlyCost(b, 1500, 500, baseReqs);
   const diff = Math.abs(moA - moB);
-  let verdict = `${a.displayName} and ${b.displayName} cost roughly the same at 100K requests/month.`;
+  const labelA = formatModelLabel(a.providerName, a.displayName);
+  const labelB = formatModelLabel(b.providerName, b.displayName);
+  let verdict = `${esc(labelA)} and ${esc(labelB)} cost roughly the same at 100,000 requests/month (1,500 in / 500 out).`;
   if (diff >= 0.01) {
     const winner = moA < moB ? a : b;
     const loser = moA < moB ? b : a;
-    const pct = Math.round((diff / Math.max(moA, moB)) * 100);
-    verdict = `<strong>${esc(winner.providerName)} ${esc(winner.displayName)}</strong> is <strong>${pct}% cheaper</strong> than ${esc(loser.displayName)} — saving <strong>${fmtUsd(diff)}/month</strong> at 100K requests (1,500 in / 500 out tokens).`;
+    const winnerLabel = formatModelLabel(winner.providerName, winner.displayName);
+    const loserLabel = formatModelLabel(loser.providerName, loser.displayName);
+    const pctStr = formatSavingsPct(Math.min(moA, moB), Math.max(moA, moB));
+    verdict = `<strong>${esc(winnerLabel)}</strong> is <strong>${pctStr} cheaper</strong> than ${esc(loserLabel)} — saving <strong>${fmtUsd(diff)}/month</strong> at 100,000 requests (1,500 in / 500 out tokens).`;
   }
 
   const related = allComparisons
@@ -749,60 +769,63 @@ function buildComparePageHtml(config, basePath, data, comp, allComparisons) {
 
   const bodyHtml = `
 <div class="container">
-  <div class="breadcrumb"><a href="${basePath}/">Home</a> / <a href="${basePath}/#comparisons">Comparisons</a> / ${esc(a.displayName)} vs ${esc(b.displayName)}</div>
+  <div class="breadcrumb"><a href="${basePath}/" data-i18n="navHome">Home</a> / <a href="${basePath}/#comparisons" data-i18n="navCompare">Comparisons</a> / ${esc(a.displayName)} vs ${esc(b.displayName)}</div>
   <section class="hero" style="padding-top:12px;">
-    <h1>${esc(a.displayName)} vs ${esc(b.displayName)}: API Pricing</h1>
-    <p class="hero-sub">Side-by-side token cost comparison between ${esc(a.providerName)} ${esc(a.displayName)} and ${esc(b.providerName)} ${esc(b.displayName)}.</p>
+    <h1>${esc(a.displayName)} vs ${esc(b.displayName)}: <span data-i18n="cmpApiPricing">API Pricing</span></h1>
+    <p class="hero-sub">${esc(labelA)} vs ${esc(labelB)} — <span data-i18n="cmpSubtitle">side-by-side token rates and monthly workload cost.</span></p>
     <p class="meta-line">Updated ${esc(data.updatedAt)} from OpenRouter public catalog</p>
+    <p class="fx-note" id="fx-note" hidden></p>
   </section>
 
-  <div class="verdict-box">${verdict}</div>
+  <div class="verdict-box" id="compare-verdict"
+       data-mo-a="${moA}" data-mo-b="${moB}"
+       data-label-a="${esc(labelA)}" data-label-b="${esc(labelB)}">${verdict}</div>
 
   <section class="section" style="padding-top:8px;">
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Metric</th>
+            <th data-i18n="cmpColMetric">Metric</th>
             <th class="num">${esc(a.displayName)}</th>
             <th class="num">${esc(b.displayName)}</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Provider</td>
+            <td data-i18n="labelProvider">Provider</td>
             <td class="num">${esc(a.providerName)}</td>
             <td class="num">${esc(b.providerName)}</td>
           </tr>
           <tr>
-            <td>Input price / 1M tokens</td>
-            <td class="num"><strong>${fmtRate(a.inputPer1M)}</strong></td>
-            <td class="num"><strong>${fmtRate(b.inputPer1M)}</strong></td>
+            <td data-i18n="cmpRowInput">Input price / 1M tokens</td>
+            <td class="num"><strong data-rate-usd="${a.inputPer1M}">${fmtRate(a.inputPer1M)}</strong></td>
+            <td class="num"><strong data-rate-usd="${b.inputPer1M}">${fmtRate(b.inputPer1M)}</strong></td>
           </tr>
           <tr>
-            <td>Output price / 1M tokens</td>
-            <td class="num"><strong>${fmtRate(a.outputPer1M)}</strong></td>
-            <td class="num"><strong>${fmtRate(b.outputPer1M)}</strong></td>
+            <td data-i18n="cmpRowOutput">Output price / 1M tokens</td>
+            <td class="num"><strong data-rate-usd="${a.outputPer1M}">${fmtRate(a.outputPer1M)}</strong></td>
+            <td class="num"><strong data-rate-usd="${b.outputPer1M}">${fmtRate(b.outputPer1M)}</strong></td>
           </tr>
           <tr>
-            <td>Blended rate (3:1 in/out)</td>
-            <td class="num">${fmtRate(a.blendedPer1M)}</td>
-            <td class="num">${fmtRate(b.blendedPer1M)}</td>
+            <td data-i18n="cmpRowBlended">Blended rate (3:1 in/out)</td>
+            <td class="num" data-rate-usd="${a.blendedPer1M}">${fmtRate(a.blendedPer1M)}</td>
+            <td class="num" data-rate-usd="${b.blendedPer1M}">${fmtRate(b.blendedPer1M)}</td>
           </tr>
           <tr>
-            <td>Context window</td>
+            <td data-i18n="cmpRowCtx">Context window</td>
             <td class="num">${fmtCtx(a.contextLength)}</td>
             <td class="num">${fmtCtx(b.contextLength)}</td>
           </tr>
           <tr>
-            <td>100K requests / mo (1.5K in / 500 out)</td>
-            <td class="num">${fmtUsd(moA)}</td>
-            <td class="num">${fmtUsd(moB)}</td>
+            <td data-i18n="cmpRow100k">100,000 req/mo (3,333/day · 1,500 in / 500 out)</td>
+            <td class="num" data-usd="${moA}">${fmtUsd(moA)}</td>
+            <td class="num" data-usd="${moB}">${fmtUsd(moB)}</td>
           </tr>
           <tr>
-            <td>1M requests / mo (1.5K in / 500 out)</td>
-            <td class="num">${fmtUsd(moA * 10)}</td>
-            <td class="num">${fmtUsd(moB * 10)}</td>
+            <td data-i18n="cmpRow1m">1,000,000 req/mo (33,333/day · 1,500 in / 500 out)</td>
+            <td class="num" data-usd="${moA * 10}">${fmtUsd(moA * 10)}</td>
+            <td class="num" data-usd="${moB * 10}">${fmtUsd(moB * 10)}</td>
           </tr>
         </tbody>
       </table>
@@ -811,33 +834,38 @@ function buildComparePageHtml(config, basePath, data, comp, allComparisons) {
 
   <section class="section">
     <div class="section-head">
-      <h2>Interactive Monthly Comparison</h2>
-      <p>Adjust your real token averages</p>
+      <div>
+        <h2 data-i18n="cmpCalcTitle">Interactive Monthly Comparison</h2>
+        <p data-i18n="cmpCalcDesc">Single-call estimate — adjust your own token averages</p>
+      </div>
+      <button type="button" class="btn btn-sm" id="btn-apply-top-scenario" data-i18n="btnApplyTop100k">Apply top 100K/mo scenario</button>
     </div>
     <div class="panel" id="compare-calc"
-         data-in-a="${a.inputPer1M}" data-out-a="${a.outputPer1M}" data-name-a="${esc(a.displayName)}"
-         data-in-b="${b.inputPer1M}" data-out-b="${b.outputPer1M}" data-name-b="${esc(b.displayName)}">
+         data-in-a="${a.inputPer1M}" data-out-a="${a.outputPer1M}" data-name-a="${esc(labelA)}"
+         data-in-b="${b.inputPer1M}" data-out-b="${b.outputPer1M}" data-name-b="${esc(labelB)}">
+      <div class="cmp-workbench-banner" id="cmp-workbench-banner" hidden></div>
+      <p class="cmp-usage-summary" id="cmp-usage-summary">Monthly volume: 30,000 req/mo (1,000/day · 1,500 in / 500 out)</p>
       <div class="three-col field">
         <div>
-          <label for="cmp-input">Input tokens / req</label>
+          <label for="cmp-input" data-i18n="inSingle">Input tokens / req</label>
           <input id="cmp-input" type="number" min="0" step="100" value="1500">
         </div>
         <div>
-          <label for="cmp-output">Output tokens / req</label>
+          <label for="cmp-output" data-i18n="labelOutTok">Output tokens / req</label>
           <input id="cmp-output" type="number" min="0" step="50" value="500">
         </div>
         <div>
-          <label for="cmp-reqs">Requests / day</label>
-          <input id="cmp-reqs" type="number" min="0" step="50" value="1000">
+          <label for="cmp-reqs" data-i18n="reqsSingle">Requests / day</label>
+          <input id="cmp-reqs" type="number" min="0" step="any" value="1000">
         </div>
       </div>
       <div class="two-col" style="margin-top:12px;">
         <div class="metric-box">
-          <div class="metric-label">${esc(a.displayName)} / month</div>
+          <div class="metric-label">${esc(a.displayName)} / <span data-i18n="cmpPerMonth30d">month (30d)</span></div>
           <div class="metric-value" id="cmp-res-a">${fmtUsd(monthlyCost(a, 1500, 500, 30000))}</div>
         </div>
         <div class="metric-box">
-          <div class="metric-label">${esc(b.displayName)} / month</div>
+          <div class="metric-label">${esc(b.displayName)} / <span data-i18n="cmpPerMonth30d">month (30d)</span></div>
           <div class="metric-value" id="cmp-res-b">${fmtUsd(monthlyCost(b, 1500, 500, 30000))}</div>
         </div>
       </div>
@@ -849,15 +877,15 @@ function buildComparePageHtml(config, basePath, data, comp, allComparisons) {
     related.length
       ? `<section class="section">
     <div class="section-head">
-      <h2>Related Comparisons</h2>
-      <p>Explore other model matchups</p>
+      <h2 data-i18n="cmpRelatedTitle">Related Comparisons</h2>
+      <p data-i18n="cmpRelatedDesc">Explore other model matchups</p>
     </div>
     <div class="link-grid">
       ${related
         .map(
           (c) => `<a class="link-tile" href="${basePath}/compare/${c.slug}/">
         <strong>${esc(c.a.displayName)} vs ${esc(c.b.displayName)}</strong>
-        <span>${fmtRate(c.a.blendedPer1M)} vs ${fmtRate(c.b.blendedPer1M)} blended</span>
+        <span data-blended-a="${c.a.blendedPer1M}" data-blended-b="${c.b.blendedPer1M}">${fmtRate(c.a.blendedPer1M)} vs ${fmtRate(c.b.blendedPer1M)} blended 3:1 / 1M</span>
       </a>`
         )
         .join('\n')}
@@ -907,27 +935,28 @@ function buildToolkitPageHtml(config, basePath) {
 
       <div class="panel" id="budget-sim">
         <div class="field-row" style="margin-bottom:10px;">
-          <h2 style="margin:0;font-size:19px;">Interactive Alert Simulator</h2>
+          <h2 style="margin:0;font-size:19px;" data-i18n="simTitle">Interactive Alert Simulator</h2>
           <span id="sim-status-badge" class="budget-sim-status warning">WARNING</span>
         </div>
+        <div class="sim-validation-error" id="sim-validation-error" role="alert" hidden></div>
         <div class="two-col field">
           <div>
-            <label for="sim-daily-spend">Daily spend (USD)</label>
+            <label for="sim-daily-spend" data-i18n="simDailySpend">Daily spend (USD)</label>
             <input id="sim-daily-spend" type="number" min="0" step="0.5" value="4.35">
           </div>
           <div>
-            <label for="sim-daily-limit">Daily limit (USD)</label>
-            <input id="sim-daily-limit" type="number" min="1" step="1" value="5">
+            <label for="sim-daily-limit" data-i18n="simDailyLimit">Daily limit (USD)</label>
+            <input id="sim-daily-limit" type="number" min="0.01" step="1" value="5">
           </div>
         </div>
         <div class="two-col field">
           <div>
-            <label for="sim-month-spend">Monthly spend (USD)</label>
+            <label for="sim-month-spend" data-i18n="simMonthSpend">Monthly spend (USD)</label>
             <input id="sim-month-spend" type="number" min="0" step="5" value="68.4">
           </div>
           <div>
-            <label for="sim-month-limit">Monthly limit (USD)</label>
-            <input id="sim-month-limit" type="number" min="5" step="5" value="100">
+            <label for="sim-month-limit" data-i18n="simMonthLimit">Monthly limit (USD)</label>
+            <input id="sim-month-limit" type="number" min="0.01" step="5" value="100">
           </div>
         </div>
         <pre class="code-block" id="sim-output">[AI API Budget Guard] Status: WARNING
@@ -936,7 +965,7 @@ Daily:   $4.35 / $5.00 (87.0%)
 Monthly: $68.40 / $100.00 (68.4%)
 Alerts:
   - Daily spend $4.35 reached 87% of $5.00</pre>
-        <p class="hint">Exit code <code>0</code> on OK/WARNING, <code>2</code> on CRITICAL so CI workflows can trigger downstream actions.</p>
+        <p class="hint">Exit code <code>0</code> on OK/WARNING, <code>2</code> on AT_LIMIT/CRITICAL so CI workflows can trigger downstream actions.</p>
       </div>
     </div>
   </section>

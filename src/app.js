@@ -12,7 +12,8 @@
   const I18N = {
     en: {
       heroTitle: 'AI API Cost Workbench',
-      heroSub: 'Model single calls, multi-turn chats, and agent loops across live LLMs — then test hybrid routing and break-even against flat subscriptions.',
+      heroSub: 'Estimate monthly API spend across live LLMs — model multi-step agent loops, cache hits, and hybrid model routing with daily pricing.',
+      navHome: 'Home',
       navCalc: 'Calculator',
       navChart: 'Chart',
       navPricing: 'Pricing',
@@ -90,10 +91,35 @@
       breakEvenNote: 'Reference only: $20/$200 plans are manual personal web subscriptions with rate limits and do not cover automated API volume.',
       allProviders: 'All providers',
       allTiers: 'All tiers',
+      hintPromptContext: 'Prompt + context',
+      hintGenerated: 'Generated completion',
+      hint30DayMonth: '30-day month',
+      hintLocalTokens: 'Counts English, code, and CJK tokens locally',
+      cmpApiPricing: 'API Pricing',
+      cmpSubtitle: 'side-by-side token rates and monthly workload cost.',
+      cmpColMetric: 'Metric',
+      cmpRowInput: 'Input price / 1M tokens',
+      cmpRowOutput: 'Output price / 1M tokens',
+      cmpRowBlended: 'Blended rate (3:1 in/out)',
+      cmpRowCtx: 'Context window',
+      cmpRow100k: '100,000 req/mo (3,333/day · 1,500 in / 500 out)',
+      cmpRow1m: '1,000,000 req/mo (33,333/day · 1,500 in / 500 out)',
+      cmpCalcTitle: 'Interactive Monthly Comparison',
+      cmpCalcDesc: 'Single-call estimate — adjust your own token averages',
+      btnApplyTop100k: 'Apply top 100K/mo scenario',
+      cmpPerMonth30d: 'month (30d)',
+      cmpRelatedTitle: 'Related Comparisons',
+      cmpRelatedDesc: 'Explore other model matchups',
+      simTitle: 'Interactive Alert Simulator',
+      simDailySpend: 'Daily spend (USD)',
+      simDailyLimit: 'Daily limit (USD)',
+      simMonthSpend: 'Monthly spend (USD)',
+      simMonthLimit: 'Monthly limit (USD)',
     },
     zh: {
       heroTitle: 'AI API 成本工作台',
-      heroSub: '模擬單次呼叫、多輪對話與 Agent 迴圈的真實費用 — 即時試算混合分流與訂閱回本線。',
+      heroSub: '試算每月 API 費用 — 涵蓋多步 Agent 迴圈、快取折抵與混合模型分流，每日同步最新定價。',
+      navHome: '首頁',
       navCalc: '計算機',
       navChart: '比價圖',
       navPricing: '模型總表',
@@ -171,6 +197,30 @@
       breakEvenNote: '僅供月費差額參考：$20／$200 為個人網頁手動方案，有速率上限且不含 API 自動化呼叫。',
       allProviders: '全部供應商',
       allTiers: '全部等級',
+      hintPromptContext: '提示詞＋上下文',
+      hintGenerated: '模型輸出長度',
+      hint30DayMonth: '每月以 30 天計算',
+      hintLocalTokens: '在本機估算英文、程式碼與中日韓 Token',
+      cmpApiPricing: 'API 定價比較',
+      cmpSubtitle: '並列比較單價與每月實際負載費用。',
+      cmpColMetric: '項目',
+      cmpRowInput: '輸入單價 / 1M tokens',
+      cmpRowOutput: '輸出單價 / 1M tokens',
+      cmpRowBlended: '混合單價（輸入:輸出 3:1）',
+      cmpRowCtx: '上下文上限',
+      cmpRow100k: '每月 100,000 次（約 3,333 次/天 · 1,500 入 / 500 出）',
+      cmpRow1m: '每月 1,000,000 次（約 33,333 次/天 · 1,500 入 / 500 出）',
+      cmpCalcTitle: '互動式月費比較',
+      cmpCalcDesc: '單次呼叫估算 — 可自由調整你的 Token 用量',
+      btnApplyTop100k: '套用上方 10 萬次範例',
+      cmpPerMonth30d: '每月（30 天）',
+      cmpRelatedTitle: '相關模型對決',
+      cmpRelatedDesc: '瀏覽其他模型比較',
+      simTitle: '互動式預算警報模擬器',
+      simDailySpend: '今日花費（USD）',
+      simDailyLimit: '每日上限（USD）',
+      simMonthSpend: '本月花費（USD）',
+      simMonthLimit: '每月上限（USD）',
     },
   };
 
@@ -193,8 +243,43 @@
     if (savedCur && CURRENCIES[savedCur]) currentCurrency = savedCur;
     const savedLang = localStorage.getItem('tokencost-lang');
     if (savedLang && I18N[savedLang]) currentLang = savedLang;
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlCur = urlParams.get('cur');
+    if (urlCur && CURRENCIES[urlCur.toUpperCase()]) currentCurrency = urlCur.toUpperCase();
+    const urlLang = urlParams.get('lang');
+    if (urlLang && I18N[urlLang]) currentLang = urlLang;
   } catch {
     // ignore
+  }
+
+  function formatSavingsPct(cheaper, pricier) {
+    if (!Number.isFinite(cheaper) || !Number.isFinite(pricier) || pricier <= 0) return '0%';
+    if (cheaper <= 0) return '100%';
+    const raw = ((pricier - cheaper) / pricier) * 100;
+    if (raw >= 99) return `${Math.min(99.99, raw).toFixed(2)}%`;
+    return `${Math.round(raw)}%`;
+  }
+
+  function formatModelLabel(providerName, displayName) {
+    const p = String(providerName || '').trim();
+    const d = String(displayName || '').trim();
+    if (!p) return d;
+    if (d.toLowerCase().startsWith(p.toLowerCase())) return d;
+    return `${p} ${d}`;
+  }
+
+  function buildProviderList(models) {
+    const bySlug = new Map(models.map((m) => [m.provider, m.providerName]));
+    const nameCounts = new Map();
+    for (const name of bySlug.values()) {
+      nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
+    }
+    return [...bySlug.entries()]
+      .map(([slug, name]) => ({
+        slug,
+        label: nameCounts.get(name) > 1 ? `${name} (${slug})` : name,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   }
 
   function t(key) {
@@ -383,6 +468,36 @@
       if (!Number.isFinite(a) || !Number.isFinite(b)) return;
       el.textContent = `${fmtRate(a)} vs ${fmtRate(b)} ${currentLang === 'zh' ? '混合 3:1 / 1M' : 'blended 3:1 / 1M'}`;
     });
+    document.querySelectorAll('[data-usd]').forEach((el) => {
+      const val = Number(el.getAttribute('data-usd'));
+      if (Number.isFinite(val)) el.textContent = fmtMoney(val);
+    });
+    document.querySelectorAll('[data-rate-usd]').forEach((el) => {
+      const val = Number(el.getAttribute('data-rate-usd'));
+      if (Number.isFinite(val)) el.textContent = fmtRate(val);
+    });
+    const verdictEl = document.getElementById('compare-verdict');
+    if (verdictEl) {
+      const moA = Number(verdictEl.getAttribute('data-mo-a'));
+      const moB = Number(verdictEl.getAttribute('data-mo-b'));
+      const labelA = verdictEl.getAttribute('data-label-a') || '';
+      const labelB = verdictEl.getAttribute('data-label-b') || '';
+      const diff = Math.abs(moA - moB);
+      if (diff < 0.01) {
+        verdictEl.textContent =
+          currentLang === 'zh'
+            ? `${labelA} 與 ${labelB} 在每月 100,000 次（1,500 入 / 500 出）下費用相近。`
+            : `${labelA} and ${labelB} cost roughly the same at 100,000 requests/month (1,500 in / 500 out).`;
+      } else {
+        const winner = moA < moB ? labelA : labelB;
+        const loser = moA < moB ? labelB : labelA;
+        const pctStr = formatSavingsPct(Math.min(moA, moB), Math.max(moA, moB));
+        verdictEl.innerHTML =
+          currentLang === 'zh'
+            ? `<strong>${escapeHtml(winner)}</strong> 比 ${escapeHtml(loser)} <strong>便宜 ${pctStr}</strong> — 每月 100,000 次（1,500 入 / 500 出）可省 <strong>${fmtMoney(diff)}/月</strong>。`
+            : `<strong>${escapeHtml(winner)}</strong> is <strong>${pctStr} cheaper</strong> than ${escapeHtml(loser)} — saving <strong>${fmtMoney(diff)}/month</strong> at 100,000 requests (1,500 in / 500 out tokens).`;
+      }
+    }
     const fxNote = document.getElementById('fx-note');
     if (fxNote) {
       if (currentCurrency === 'USD') {
@@ -634,16 +749,14 @@
       if (calcEl) calcEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
-    const providers = [...new Map(models.map((m) => [m.provider, m.providerName])).entries()].sort((a, b) =>
-      a[1].localeCompare(b[1])
-    );
+    const providers = buildProviderList(models);
 
     function renderProviderOptions() {
       if (!providerSelect) return;
       const cur = providerSelect.value;
       providerSelect.innerHTML =
         `<option value="">${escapeHtml(t('allProviders'))}</option>` +
-        providers.map(([slug, name]) => `<option value="${escapeHtml(slug)}">${escapeHtml(name)}</option>`).join('');
+        providers.map((p) => `<option value="${escapeHtml(p.slug)}">${escapeHtml(p.label)}</option>`).join('');
       providerSelect.value = cur;
     }
 
@@ -752,7 +865,26 @@
         if (state.cachePct > 0) q.set('cachePct', String(state.cachePct));
         q.set('rm', state.routerModelId);
         q.set('routerPct', String(state.routerPct));
+        q.set('lang', currentLang);
+        q.set('cur', currentCurrency);
         try {
+          localStorage.setItem(
+            'tokencost-last-state',
+            JSON.stringify({
+              mode: state.mode,
+              inTok: state.inTok,
+              outTok: state.outTok,
+              reqs: state.reqs,
+              turns: state.turns,
+              steps: state.steps,
+              stepAdd: state.stepAdd,
+              cachePct: state.cachePct,
+              modelId: state.modelId,
+              routerModelId: state.routerModelId,
+              routerPct: state.routerPct,
+              query: q.toString(),
+            })
+          );
           window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}${window.location.hash}`);
         } catch {
           // ignore
@@ -925,10 +1057,12 @@
       if (tokenVolEl) {
         const cachePart =
           cost.cacheSavedMonthly > 0.001
-            ? `<strong>Cache saves ${fmtMoney(cost.cacheSavedMonthly)}/mo</strong>`
+            ? `<strong>${currentLang === 'zh' ? `快取省 ${fmtMoney(cost.cacheSavedMonthly)}/月` : `Cache saves ${fmtMoney(cost.cacheSavedMonthly)}/mo`}</strong>`
             : `<span>${currentLang === 'zh' ? '每月總量' : 'Monthly volume'}</span>`;
         tokenVolEl.innerHTML =
-          `<span>${fmtCompactTokens(tokens.monthlyFreshIn)} fresh in · ${fmtCompactTokens(tokens.monthlyCachedIn)} cached · ${fmtCompactTokens(tokens.monthlyOut)} out</span>${cachePart}`;
+          currentLang === 'zh'
+            ? `<span>一般輸入 ${fmtCompactTokens(tokens.monthlyFreshIn)} · 快取輸入 ${fmtCompactTokens(tokens.monthlyCachedIn)} · 輸出 ${fmtCompactTokens(tokens.monthlyOut)}</span>${cachePart}`
+            : `<span>${fmtCompactTokens(tokens.monthlyFreshIn)} fresh in · ${fmtCompactTokens(tokens.monthlyCachedIn)} cached · ${fmtCompactTokens(tokens.monthlyOut)} out</span>${cachePart}`;
       }
 
       if (breakevenBox) {
@@ -953,7 +1087,12 @@
       const routeRatio = Math.min(0.95, Math.max(0, state.routerPct / 100));
       const hybridMonthly = cost.monthly * (1 - routeRatio) + budgetCost.monthly * routeRatio;
       const hybridDelta = hybridMonthly - cost.monthly;
-      const hybridAbsPct = cost.monthly > 0 ? Math.round((Math.abs(hybridDelta) / cost.monthly) * 100) : 0;
+      const hybridAbsPct =
+        hybridDelta > 0.0001 && cost.monthly > 0
+          ? `${Math.round((hybridDelta / cost.monthly) * 100)}%`
+          : hybridDelta < -0.0001 && cost.monthly > 0
+            ? formatSavingsPct(hybridMonthly, cost.monthly)
+            : '0%';
       const hybridSavedPct = cost.monthly > 0 ? Math.round(((cost.monthly - hybridMonthly) / cost.monthly) * 100) : 0;
       const hybridSaved = cost.monthly - hybridMonthly;
 
@@ -968,13 +1107,13 @@
 
       if (hybridDelta > 0.0001) {
         routerLabelText = t('routerExtra');
-        routerValueText = `+${fmtMoney(hybridDelta)} (+${hybridAbsPct}%)`;
+        routerValueText = `+${fmtMoney(hybridDelta)} (+${hybridAbsPct})`;
         routerCardClass = 'router-metric warn';
         mobileDeltaClass = 'mobile-sticky-delta warn';
         mobileDeltaText = `${currentLang === 'zh' ? '分流多付' : 'Split'} +${fmtMoney(hybridDelta)}`;
       } else if (hybridDelta < -0.0001) {
         routerLabelText = t('routerSaved');
-        routerValueText = `${fmtMoney(Math.abs(hybridDelta))} (-${hybridAbsPct}%)`;
+        routerValueText = `${fmtMoney(Math.abs(hybridDelta))} (-${hybridAbsPct})`;
         routerCardClass = 'router-metric accent';
         mobileDeltaClass = 'mobile-sticky-delta accent';
         mobileDeltaText = `${currentLang === 'zh' ? '分流省' : 'Split'} -${fmtMoney(Math.abs(hybridDelta))}`;
@@ -1020,14 +1159,14 @@
           savingsList.innerHTML = alts
             .map(({ model: alt, cost: altCost }) => {
               const saved = cost.monthly - altCost.monthly;
-              const pct = Math.round((saved / cost.monthly) * 100);
+              const pctStr = formatSavingsPct(altCost.monthly, cost.monthly);
               return `<div class="savings-item">
                 <div>
-                  <strong>${escapeHtml(alt.providerName)}: ${escapeHtml(alt.displayName)}</strong>
+                  <strong>${escapeHtml(formatModelLabel(alt.providerName, alt.displayName))}</strong>
                   <span class="savings-sub">${fmtMoney(altCost.monthly)}/mo · ${fmtCtx(alt.contextLength)} ctx</span>
                 </div>
                 <div class="savings-actions">
-                  <span class="savings-badge">-${pct}% (${fmtMoney(saved)})</span>
+                  <span class="savings-badge">-${pctStr} (${fmtMoney(saved)})</span>
                   <button type="button" class="btn btn-sm" data-use-alt="${escapeHtml(alt.id)}">${escapeHtml(t('btnUse'))}</button>
                 </div>
               </div>`;
@@ -1287,16 +1426,14 @@
     let sortKey = 'blendedPer1M';
     let sortDir = 1;
 
-    const providers = [...new Map(models.map((m) => [m.provider, m.providerName])).entries()].sort((a, b) =>
-      a[1].localeCompare(b[1])
-    );
+    const providers = buildProviderList(models);
 
     function renderProviders() {
       if (!provider) return;
       const cur = provider.value;
       provider.innerHTML =
         `<option value="">${escapeHtml(t('allProviders'))}</option>` +
-        providers.map(([slug, name]) => `<option value="${escapeHtml(slug)}">${escapeHtml(name)}</option>`).join('');
+        providers.map((p) => `<option value="${escapeHtml(p.slug)}">${escapeHtml(p.label)}</option>`).join('');
       provider.value = cur;
     }
 
@@ -1379,29 +1516,107 @@
     const resA = document.getElementById('cmp-res-a');
     const resB = document.getElementById('cmp-res-b');
     const diffEl = document.getElementById('cmp-diff');
+    const usageSummary = document.getElementById('cmp-usage-summary');
+    const applyTopBtn = document.getElementById('btn-apply-top-scenario');
+    const wbBanner = document.getElementById('cmp-workbench-banner');
+
+    let exactMonthlyReqs = null;
+
+    function getSavedState() {
+      try {
+        const raw = localStorage.getItem('tokencost-last-state');
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function renderWorkbenchBanner() {
+      if (!wbBanner) return;
+      const saved = getSavedState();
+      if (!saved || !saved.query) {
+        wbBanner.hidden = true;
+        return;
+      }
+      wbBanner.hidden = false;
+      const isMulti = saved.mode === 'chat' || saved.mode === 'agent';
+      const note =
+        currentLang === 'zh'
+          ? isMulti
+            ? `偵測到首頁設定為 ${saved.mode} 模式（${saved.reqs}/天）。本頁僅支援單次呼叫比較，完整多步估算請返回首頁。`
+            : `偵測到首頁用量：${saved.reqs}/天 · ${saved.inTok} 入 / ${saved.outTok} 出`
+          : isMulti
+            ? `Your workbench uses ${saved.mode} mode (${saved.reqs}/day). This page compares single-call requests only.`
+            : `Saved workbench usage: ${saved.reqs}/day · ${saved.inTok} in / ${saved.outTok} out`;
+      wbBanner.innerHTML =
+        `<span>${escapeHtml(note)}</span>` +
+        `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
+        `<button type="button" class="btn btn-sm" id="btn-apply-wb-usage">${currentLang === 'zh' ? '沿用我的用量' : 'Apply my usage'}</button>` +
+        `<a class="btn btn-sm" href="${basePath}/?${escapeHtml(saved.query)}#calculator">${currentLang === 'zh' ? '返回原首頁試算' : 'Back to workbench'}</a>` +
+        `</div>`;
+      const btn = document.getElementById('btn-apply-wb-usage');
+      if (btn) {
+        btn.addEventListener('click', () => {
+          exactMonthlyReqs = null;
+          if (inputEl) inputEl.value = saved.inTok;
+          if (outputEl) outputEl.value = saved.outTok;
+          if (reqsEl) reqsEl.value = saved.reqs;
+          update();
+          showToast(currentLang === 'zh' ? '已沿用首頁用量' : 'Applied workbench usage');
+        });
+      }
+    }
 
     function update() {
       const inp = Math.max(0, Number(inputEl?.value) || 0);
       const out = Math.max(0, Number(outputEl?.value) || 0);
       const reqs = Math.max(0, Number(reqsEl?.value) || 0);
-      const mA = ((inp / 1e6) * inA + (out / 1e6) * outA) * reqs * 30;
-      const mB = ((inp / 1e6) * inB + (out / 1e6) * outB) * reqs * 30;
+      const monthlyReqs = exactMonthlyReqs !== null ? exactMonthlyReqs : reqs * 30;
+      const mA = ((inp / 1e6) * inA + (out / 1e6) * outA) * monthlyReqs;
+      const mB = ((inp / 1e6) * inB + (out / 1e6) * outB) * monthlyReqs;
+      if (usageSummary) {
+        usageSummary.textContent =
+          currentLang === 'zh'
+            ? `目前月用量：${Math.round(monthlyReqs).toLocaleString('en-US')} 次/月（約 ${Math.round(monthlyReqs / 30).toLocaleString('en-US')} 次/天 · ${inp.toLocaleString('en-US')} 入 / ${out.toLocaleString('en-US')} 出）`
+            : `Monthly volume: ${Math.round(monthlyReqs).toLocaleString('en-US')} req/mo (${Math.round(monthlyReqs / 30).toLocaleString('en-US')}/day · ${inp.toLocaleString('en-US')} in / ${out.toLocaleString('en-US')} out)`;
+      }
       if (resA) resA.textContent = fmtMoney(mA);
       if (resB) resB.textContent = fmtMoney(mB);
       if (diffEl) {
         const diff = Math.abs(mA - mB);
         if (diff < 0.001) {
-          diffEl.textContent = 'Identical monthly cost';
+          diffEl.textContent = currentLang === 'zh' ? '兩者月費相同' : 'Identical monthly cost';
         } else {
           const cheaper = mA < mB ? root.dataset.nameA : root.dataset.nameB;
-          const higher = Math.max(mA, mB);
-          const pct = higher > 0 ? Math.round((diff / higher) * 100) : 0;
-          diffEl.textContent = `${cheaper} saves ${fmtMoney(diff)}/mo (${pct}%)`;
+          const pctStr = formatSavingsPct(Math.min(mA, mB), Math.max(mA, mB));
+          diffEl.textContent =
+            currentLang === 'zh'
+              ? `${cheaper} 每月省 ${fmtMoney(diff)}（便宜 ${pctStr}）`
+              : `${cheaper} saves ${fmtMoney(diff)}/mo (${pctStr} cheaper)`;
         }
       }
+      renderWorkbenchBanner();
     }
 
-    [inputEl, outputEl, reqsEl].forEach((el) => el && el.addEventListener('input', update));
+    if (applyTopBtn) {
+      applyTopBtn.addEventListener('click', () => {
+        exactMonthlyReqs = 100000;
+        if (inputEl) inputEl.value = 1500;
+        if (outputEl) outputEl.value = 500;
+        if (reqsEl) reqsEl.value = (100000 / 30).toFixed(2);
+        update();
+        showToast(currentLang === 'zh' ? '已套用上方 10 萬次/月範例' : 'Applied 100K/mo scenario');
+      });
+    }
+
+    [inputEl, outputEl, reqsEl].forEach(
+      (el) =>
+        el &&
+        el.addEventListener('input', () => {
+          exactMonthlyReqs = null;
+          update();
+        })
+    );
     rerenderCallbacks.push(update);
     update();
   }
@@ -1414,36 +1629,120 @@
     const monthEl = document.getElementById('sim-month-spend');
     const monthLimitEl = document.getElementById('sim-month-limit');
     const badgeEl = document.getElementById('sim-status-badge');
+    const errEl = document.getElementById('sim-validation-error');
     const outEl = document.getElementById('sim-output');
 
+    function parseStrict(el, label, mustBePositive) {
+      const raw = String(el?.value ?? '').trim();
+      if (raw === '') return { ok: false, msg: currentLang === 'zh' ? `${label}不可空白。` : `${label} is required.` };
+      const num = Number(raw);
+      if (!Number.isFinite(num)) return { ok: false, msg: currentLang === 'zh' ? `${label}必須是有效數字。` : `${label} must be a valid number.` };
+      if (mustBePositive && num <= 0) return { ok: false, msg: currentLang === 'zh' ? `${label}須大於 0。` : `${label} must be greater than 0.` };
+      if (!mustBePositive && num < 0) return { ok: false, msg: currentLang === 'zh' ? `${label}不可小於 0。` : `${label} cannot be negative.` };
+      return { ok: true, value: num };
+    }
+
     function update() {
-      const ds = Math.max(0, Number(spendEl?.value) || 0);
-      const dl = Math.max(0.1, Number(limitEl?.value) || 5);
-      const ms = Math.max(0, Number(monthEl?.value) || 0);
-      const ml = Math.max(1, Number(monthLimitEl?.value) || 100);
+      const dSpend = parseStrict(spendEl, currentLang === 'zh' ? '今日花費' : 'Daily spend', false);
+      const dLimit = parseStrict(limitEl, currentLang === 'zh' ? '每日上限' : 'Daily limit', true);
+      const mSpend = parseStrict(monthEl, currentLang === 'zh' ? '本月花費' : 'Monthly spend', false);
+      const mLimit = parseStrict(monthLimitEl, currentLang === 'zh' ? '每月上限' : 'Monthly limit', true);
+      const errors = [dSpend, dLimit, mSpend, mLimit].filter((x) => !x.ok).map((x) => x.msg);
+
+      if (errors.length) {
+        if (errEl) {
+          errEl.hidden = false;
+          errEl.textContent = errors.join(' ');
+        }
+        if (badgeEl) {
+          badgeEl.textContent = currentLang === 'zh' ? '輸入無效' : 'INVALID';
+          badgeEl.className = 'budget-sim-status invalid';
+        }
+        if (outEl) {
+          outEl.textContent =
+            currentLang === 'zh'
+              ? '請先修正上方無效欄位，再執行警報試算。'
+              : 'Fix invalid budget inputs above to run the alert simulation.';
+        }
+        return;
+      }
+
+      if (errEl) {
+        errEl.hidden = true;
+        errEl.textContent = '';
+      }
+
+      const ds = dSpend.value;
+      const dl = dLimit.value;
+      const ms = mSpend.value;
+      const ml = mLimit.value;
       const dPct = (ds / dl) * 100;
       const mPct = (ms / ml) * 100;
-
+      const rank = { OK: 0, WARNING: 1, AT_LIMIT: 2, CRITICAL: 3 };
       let status = 'OK';
+      const elevate = (next) => { if (rank[next] > rank[status]) status = next; };
       const findings = [];
-      if (dPct >= 100) {
-        status = 'CRITICAL';
-        findings.push(`Daily spend ${fmtMoney(ds)} exceeded limit ${fmtMoney(dl)}`);
+
+      if (ds > dl + 1e-6) {
+        elevate('CRITICAL');
+        const over = ds - dl;
+        findings.push(
+          currentLang === 'zh'
+            ? `今日花費已超支 ${fmtMoney(over)}（花費 ${fmtMoney(ds)} / 上限 ${fmtMoney(dl)}）`
+            : `Daily spend ${fmtMoney(ds)} exceeded limit ${fmtMoney(dl)} by ${fmtMoney(over)}`
+        );
+      } else if (Math.abs(ds - dl) <= 1e-6) {
+        elevate('AT_LIMIT');
+        findings.push(
+          currentLang === 'zh'
+            ? `今日花費已達上限 ${fmtMoney(dl)}（100%）`
+            : `Daily spend ${fmtMoney(ds)} reached limit ${fmtMoney(dl)} (100%)`
+        );
       } else if (dPct >= 80) {
-        status = 'WARNING';
-        findings.push(`Daily spend ${fmtMoney(ds)} reached ${dPct.toFixed(0)}% of ${fmtMoney(dl)}`);
+        elevate('WARNING');
+        findings.push(
+          currentLang === 'zh'
+            ? `今日花費已達上限的 ${dPct.toFixed(0)}%（${fmtMoney(ds)} / ${fmtMoney(dl)}）`
+            : `Daily spend ${fmtMoney(ds)} reached ${dPct.toFixed(0)}% of ${fmtMoney(dl)}`
+        );
       }
-      if (mPct >= 100) {
-        status = 'CRITICAL';
-        findings.push(`Monthly spend ${fmtMoney(ms)} exceeded limit ${fmtMoney(ml)}`);
+
+      if (ms > ml + 1e-6) {
+        elevate('CRITICAL');
+        const over = ms - ml;
+        findings.push(
+          currentLang === 'zh'
+            ? `本月花費已超支 ${fmtMoney(over)}（花費 ${fmtMoney(ms)} / 上限 ${fmtMoney(ml)}）`
+            : `Monthly spend ${fmtMoney(ms)} exceeded limit ${fmtMoney(ml)} by ${fmtMoney(over)}`
+        );
+      } else if (Math.abs(ms - ml) <= 1e-6) {
+        elevate('AT_LIMIT');
+        findings.push(
+          currentLang === 'zh'
+            ? `本月花費已達上限 ${fmtMoney(ml)}（100%）`
+            : `Monthly spend ${fmtMoney(ms)} reached limit ${fmtMoney(ml)} (100%)`
+        );
       } else if (mPct >= 80) {
-        if (status !== 'CRITICAL') status = 'WARNING';
-        findings.push(`Monthly spend ${fmtMoney(ms)} reached ${mPct.toFixed(0)}% of ${fmtMoney(ml)}`);
+        elevate('WARNING');
+        findings.push(
+          currentLang === 'zh'
+            ? `本月花費已達上限的 ${mPct.toFixed(0)}%（${fmtMoney(ms)} / ${fmtMoney(ml)}）`
+            : `Monthly spend ${fmtMoney(ms)} reached ${mPct.toFixed(0)}% of ${fmtMoney(ml)}`
+        );
       }
 
       if (badgeEl) {
-        badgeEl.textContent = status;
-        badgeEl.className = `budget-sim-status${status === 'WARNING' ? ' warning' : status === 'CRITICAL' ? ' critical' : ''}`;
+        badgeEl.textContent =
+          currentLang === 'zh'
+            ? status === 'AT_LIMIT'
+              ? '已達上限'
+              : status === 'CRITICAL'
+                ? '超支警告'
+                : status
+            : status === 'AT_LIMIT'
+              ? 'AT LIMIT'
+              : status;
+        badgeEl.className = `budget-sim-status${status === 'WARNING' ? ' warning' : status === 'AT_LIMIT' ? ' at-limit' : status === 'CRITICAL' ? ' critical' : ''}`;
       }
       if (outEl) {
         outEl.textContent = [

@@ -118,23 +118,34 @@ async function readLocalLogSpend(logPath) {
 function evaluateStatus(spend, opts) {
   const dailyPct = opts.dailyLimit > 0 ? spend.dailySpend / opts.dailyLimit : 0;
   const monthlyPct = opts.monthlyLimit > 0 ? spend.monthlySpend / opts.monthlyLimit : 0;
-
+  const rank = { OK: 0, WARNING: 1, AT_LIMIT: 2, CRITICAL: 3 };
   let level = 'OK';
+  const elevate = (next) => {
+    if (rank[next] > rank[level]) level = next;
+  };
   const findings = [];
 
-  if (dailyPct >= 1) {
-    level = 'CRITICAL';
-    findings.push(`Daily spend ${fmtUsd(spend.dailySpend)} exceeded limit ${fmtUsd(opts.dailyLimit)}`);
+  if (spend.dailySpend > opts.dailyLimit + 1e-6) {
+    elevate('CRITICAL');
+    const over = spend.dailySpend - opts.dailyLimit;
+    findings.push(`Daily spend ${fmtUsd(spend.dailySpend)} exceeded limit ${fmtUsd(opts.dailyLimit)} by ${fmtUsd(over)}`);
+  } else if (Math.abs(spend.dailySpend - opts.dailyLimit) <= 1e-6) {
+    elevate('AT_LIMIT');
+    findings.push(`Daily spend ${fmtUsd(spend.dailySpend)} reached limit ${fmtUsd(opts.dailyLimit)} (100%)`);
   } else if (dailyPct >= opts.warnRatio) {
-    level = level === 'CRITICAL' ? 'CRITICAL' : 'WARNING';
+    elevate('WARNING');
     findings.push(`Daily spend ${fmtUsd(spend.dailySpend)} reached ${(dailyPct * 100).toFixed(0)}% of ${fmtUsd(opts.dailyLimit)}`);
   }
 
-  if (monthlyPct >= 1) {
-    level = 'CRITICAL';
-    findings.push(`Monthly spend ${fmtUsd(spend.monthlySpend)} exceeded limit ${fmtUsd(opts.monthlyLimit)}`);
+  if (spend.monthlySpend > opts.monthlyLimit + 1e-6) {
+    elevate('CRITICAL');
+    const over = spend.monthlySpend - opts.monthlyLimit;
+    findings.push(`Monthly spend ${fmtUsd(spend.monthlySpend)} exceeded limit ${fmtUsd(opts.monthlyLimit)} by ${fmtUsd(over)}`);
+  } else if (Math.abs(spend.monthlySpend - opts.monthlyLimit) <= 1e-6) {
+    elevate('AT_LIMIT');
+    findings.push(`Monthly spend ${fmtUsd(spend.monthlySpend)} reached limit ${fmtUsd(opts.monthlyLimit)} (100%)`);
   } else if (monthlyPct >= opts.warnRatio) {
-    level = level === 'CRITICAL' ? 'CRITICAL' : 'WARNING';
+    elevate('WARNING');
     findings.push(`Monthly spend ${fmtUsd(spend.monthlySpend)} reached ${(monthlyPct * 100).toFixed(0)}% of ${fmtUsd(opts.monthlyLimit)}`);
   }
 

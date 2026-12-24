@@ -1023,9 +1023,61 @@ input[type="range"] {
   color: var(--warn);
 }
 
+.budget-sim-status.at-limit {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid var(--warn);
+}
+
 .budget-sim-status.critical {
   background: #fee2e2;
   color: #991b1b;
+}
+
+.budget-sim-status.invalid {
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-strong);
+}
+
+.sim-validation-error {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sim-validation-error[hidden] {
+  display: none;
+}
+
+.cmp-workbench-banner {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cmp-workbench-banner[hidden] {
+  display: none;
+}
+
+.cmp-usage-summary {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 [data-theme="dark"] .budget-sim-status.critical {
