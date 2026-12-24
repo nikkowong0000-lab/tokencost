@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -226,7 +227,7 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(description)}">
   ${THEME_INIT_SCRIPT}
-  <link rel="stylesheet" href="${basePath}/assets/styles.css">
+  <link rel="stylesheet" href="${basePath}/assets/styles.css?v=${esc(config._cssHash || '1')}">
   ${ldScript}
   ${adScript}
 </head>
@@ -237,7 +238,7 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
   </main>
   ${renderFooter(config, basePath, config._updatedAt, config._totalModels)}
   <script>window.__TOKENCOST__ = ${JSON.stringify({ basePath, defaultModelId, updatedAt: config._updatedAt })};</script>
-  <script src="${basePath}/assets/app.js" defer></script>
+  <script src="${basePath}/assets/app.js?v=${esc(config._jsHash || '1')}" defer></script>
 </body>
 </html>
 `;
@@ -990,6 +991,11 @@ async function main() {
   await fs.copyFile(path.join(ROOT, 'src', 'styles.css'), path.join(DIST, 'assets', 'styles.css'));
   await fs.copyFile(path.join(ROOT, 'src', 'app.js'), path.join(DIST, 'assets', 'app.js'));
   await fs.writeFile(path.join(DIST, '.nojekyll'), '', 'utf8');
+
+  const cssBuf = await fs.readFile(path.join(ROOT, 'src', 'styles.css'));
+  const jsBuf = await fs.readFile(path.join(ROOT, 'src', 'app.js'));
+  config._cssHash = crypto.createHash('sha256').update(cssBuf).digest('hex').slice(0, 8);
+  config._jsHash = crypto.createHash('sha256').update(jsBuf).digest('hex').slice(0, 8);
 
   const featuredModels = pickTopModels(data.models, MAX_MODEL_PAGES);
   const featuredIds = new Set(featuredModels.map((m) => m.id));

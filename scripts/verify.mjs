@@ -84,7 +84,7 @@ async function main() {
     }
     if (basePath) {
       assert(
-        html.includes(`href="${basePath}/assets/styles.css"`),
+        html.includes(`href="${basePath}/assets/styles.css`),
         `${rel} missing basePath stylesheet link (${basePath}/assets/styles.css)`
       );
     }
