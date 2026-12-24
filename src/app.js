@@ -12,6 +12,7 @@
   const I18N = {
     en: {
       heroTitle: 'AI API Cost Workbench',
+      heroSub: 'Model single calls, multi-turn chats, and agent loops across live LLMs — then test hybrid routing and break-even against flat subscriptions.',
       navCalc: 'Calculator',
       navChart: 'Chart',
       navPricing: 'Pricing',
@@ -85,6 +86,7 @@
     },
     zh: {
       heroTitle: 'AI API 成本工作台',
+      heroSub: '模擬單次呼叫、多輪對話與 Agent 迴圈的真實費用 — 即時試算混合分流與訂閱回本線。',
       navCalc: '計算機',
       navChart: '比價圖',
       navPricing: '模型總表',
@@ -166,7 +168,7 @@
     'personal': { mode: 'chat', inTok: 800, outTok: 400, reqs: 25, turns: 5, steps: 6, stepAdd: 800, cachePct: 50 },
   };
 
-  const NOISY_RE = /(:free|:batch|:exacto|:extended|:tee|-tee$|-batch$|guard|embed|moderation|audio|image|vision-exp)/i;
+  const NOISY_RE = /(:free|:batch|:exacto|:extended|:tee|-tee$|-batch$|guard|embed|moderation|audio|image|vision-exp|-cyber$)/i;
 
   let currentCurrency = 'USD';
   let currentLang = 'en';
@@ -845,7 +847,7 @@
               <span class="chart-label">${escapeHtml(m.displayName)}<small>${escapeHtml(m.providerName)}</small></span>
               <span class="chart-track"><span class="chart-fill" style="display:block;transform:scaleX(${scale.toFixed(4)})"></span></span>
               <span class="chart-meta">
-                <span class="chart-val">${fmtMoney(monthly)}/mo</span>
+                <span class="chart-val">${fmtMoney(monthly)}${currentLang === 'zh' ? '/月' : '/mo'}</span>
                 <span class="chart-mult">${escapeHtml(multText)}</span>
               </span>
             </button>`;

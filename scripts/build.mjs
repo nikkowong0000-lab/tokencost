@@ -9,7 +9,7 @@ const DIST = path.join(ROOT, 'dist');
 const TOP_PROVIDERS = ['openai', 'anthropic', 'google', 'deepseek', 'x-ai', 'meta-llama', 'mistralai', 'qwen'];
 const MAX_MODEL_PAGES = 60;
 const COMPARE_SEED_COUNT = 16; // 16 * 15 / 2 = 120 comparison pages
-const NOISY_ID_RE = /(:free|:batch|:exacto|:extended|:tee|-tee$|-batch$|guard|embed|moderation|audio|image|vision-exp)/i;
+const NOISY_ID_RE = /(:free|:batch|:exacto|:extended|:tee|-tee$|-batch$|guard|embed|moderation|audio|image|vision-exp|-cyber$)/i;
 
 function esc(str) {
   return String(str ?? '')
@@ -261,7 +261,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 <section class="hero">
   <div class="container">
     <h1 data-i18n="heroTitle">AI API Cost Workbench</h1>
-    <p class="hero-sub">Model single calls, multi-turn chats, and agent loops across ${data.totalModels} LLMs — then test hybrid routing and break-even against flat subscriptions.</p>
+    <p class="hero-sub" data-i18n="heroSub">Model single calls, multi-turn chats, and agent loops across ${data.totalModels} LLMs — then test hybrid routing and break-even against flat subscriptions.</p>
     <p class="meta-line">Synced ${esc(data.updatedAt)} from OpenRouter public catalog · ${data.providers.length} providers · Press <code>/</code> to search models</p>
   </div>
 </section>
