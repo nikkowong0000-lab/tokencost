@@ -89,6 +89,23 @@ async function main() {
     }
   }
 
+  // 4b. Syntax-check client JS and verify interactive UI hooks
+  await execFileAsync(process.execPath, ['--check', path.join(ROOT, 'src', 'app.js')]);
+  const homeHtml = await fs.readFile(path.join(DIST, 'index.html'), 'utf8');
+  const homeHooks = [
+    'id="lang-toggle"',
+    'id="currency-select"',
+    'id="model-quick-picks"',
+    'id="btn-trim-prompt"',
+    'id="chart-scale-toggle"',
+    'id="token-volume-summary"',
+  ];
+  for (const hook of homeHooks) {
+    assert(homeHtml.includes(hook), `dist/index.html missing ${hook}`);
+  }
+  const toolkitHtml = await fs.readFile(path.join(DIST, 'toolkit', 'index.html'), 'utf8');
+  assert(toolkitHtml.includes('id="budget-sim"'), 'dist/toolkit/index.html missing id="budget-sim"');
+
   // 5. Dry-run toolkit budget guard script
   const { stdout } = await execFileAsync(process.execPath, [
     path.join(ROOT, 'toolkit-product', 'src', 'budget-guard.mjs'),

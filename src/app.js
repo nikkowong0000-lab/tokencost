@@ -2,85 +2,231 @@
   const cfg = window.__TOKENCOST__ || { basePath: '', defaultModelId: '' };
   const basePath = cfg.basePath || '';
 
-  const PRESETS = {
-    'coding-agent': {
-      label: 'Coding Agent',
-      mode: 'agent',
-      inTok: 6000,
-      outTok: 800,
-      reqs: 40,
-      turns: 6,
-      steps: 8,
-      stepAdd: 1200,
-      cachePct: 75,
+  const CURRENCIES = {
+    USD: { symbol: '$', rate: 1, decimals: 2 },
+    TWD: { symbol: 'NT$', rate: 32.5, decimals: 0 },
+    EUR: { symbol: '€', rate: 0.92, decimals: 2 },
+    JPY: { symbol: '¥', rate: 152, decimals: 0 },
+  };
+
+  const I18N = {
+    en: {
+      heroTitle: 'AI API Cost Workbench',
+      navCalc: 'Calculator',
+      navChart: 'Chart',
+      navPricing: 'Pricing',
+      navCompare: 'Comparisons',
+      navToolkit: 'Budget Kit',
+      presetLabel: 'Presets:',
+      presets: {
+        'coding-agent': 'Coding Agent',
+        'support-bot': 'Support Chatbot',
+        'rag-qa': 'RAG Q&A',
+        'batch-sum': 'Batch Summarizer',
+        'personal': 'Personal Assistant',
+      },
+      modeSingle: 'Single Call',
+      modeChat: 'Multi-Turn Chat',
+      modeAgent: 'Agent Loop',
+      modeExplain: {
+        single: 'One prompt in, one response out — ideal for extraction, summarization, and classification.',
+        chat: 'Each turn re-sends earlier messages, so input tokens grow quadratically across the conversation.',
+        agent: 'Each tool step carries your base prompt plus cumulative tool outputs until the task finishes.',
+      },
+      labelProvider: 'Provider',
+      labelModel: 'Primary model',
+      labelQuickFilter: 'Filter models',
+      labelOutTok: 'Output tokens / turn',
+      labelTurns: 'Turns per conversation',
+      labelSteps: 'Tool steps / task',
+      labelStepAdd: 'Tokens added / step',
+      labelCache: 'Prompt cache hit rate',
+      labelSamplePrompt: 'Optional: paste sample prompt',
+      btnTrim: 'Trim Whitespace',
+      btnClear: 'Clear',
+      metricMonth: 'Monthly cost',
+      metricYear: 'Annual cost',
+      metricDay: 'Daily cost',
+      unitSingle: 'Per request',
+      unitChat: 'Per chat',
+      unitAgent: 'Per task',
+      reqsSingle: 'Daily requests',
+      reqsChat: 'Chats / day',
+      reqsAgent: 'Agent tasks / day',
+      inSingle: 'Input tokens / request',
+      inChat: 'Avg user tokens / turn',
+      inAgent: 'Base prompt + tools tokens',
+      btnShare: 'Copy Share Link',
+      btnMd: 'Copy Markdown',
+      btnCsv: 'Export CSV',
+      savingsTitle: 'Switch & Save Alternatives',
+      routerTitle: 'Hybrid Model Router',
+      routerDesc: 'Split routine traffic to a budget model and reserve the flagship for hard prompts.',
+      routerModel: 'Budget fallback model',
+      routerPct: 'Traffic routed to budget model',
+      routerPrimary: 'Pure Primary',
+      routerHybrid: 'Hybrid Split',
+      routerSaved: 'Monthly Saved',
+      chartTitle: 'Cross-Provider Cost at This Exact Workload',
+      chartDesc: 'Click any bar to switch the active model',
+      compTitle: 'Popular Head-to-Head Comparisons',
+      dirTitle: 'Live LLM Pricing Directory',
+      btnUse: 'Use',
+      btnCalc: 'Calc',
+      selected: 'Selected',
+      cheaper: 'cheaper',
+      pricier: 'pricier',
+      proLabel: 'vs {p} Pro plan',
+      maxLabel: 'vs {p} Max plan',
+      apiSaves: 'API saves {x}/mo',
+      planSaves: 'Flat plan saves {x}/mo',
+      allProviders: 'All providers',
+      allTiers: 'All tiers',
     },
-    'support-bot': {
-      label: 'Support Chatbot',
-      mode: 'chat',
-      inTok: 1200,
-      outTok: 350,
-      reqs: 1500,
-      turns: 6,
-      steps: 6,
-      stepAdd: 800,
-      cachePct: 60,
-    },
-    'rag-qa': {
-      label: 'RAG Q&A',
-      mode: 'single',
-      inTok: 4500,
-      outTok: 400,
-      reqs: 2000,
-      turns: 5,
-      steps: 6,
-      stepAdd: 800,
-      cachePct: 40,
-    },
-    'batch-sum': {
-      label: 'Batch Summarizer',
-      mode: 'single',
-      inTok: 3000,
-      outTok: 300,
-      reqs: 5000,
-      turns: 5,
-      steps: 6,
-      stepAdd: 800,
-      cachePct: 0,
-    },
-    'personal': {
-      label: 'Personal Assistant',
-      mode: 'chat',
-      inTok: 800,
-      outTok: 400,
-      reqs: 25,
-      turns: 5,
-      steps: 6,
-      stepAdd: 800,
-      cachePct: 50,
+    zh: {
+      heroTitle: 'AI API 成本工作台',
+      navCalc: '計算機',
+      navChart: '比價圖',
+      navPricing: '模型總表',
+      navCompare: '模型對決',
+      navToolkit: '工具包',
+      presetLabel: '場景預設：',
+      presets: {
+        'coding-agent': '寫程式 Agent',
+        'support-bot': '客服機器人',
+        'rag-qa': 'RAG 問答',
+        'batch-sum': '批次摘要',
+        'personal': '個人助理',
+      },
+      modeSingle: '單次呼叫',
+      modeChat: '多輪對話',
+      modeAgent: 'Agent 迴圈',
+      modeExplain: {
+        single: '一問一答、無歷史累積 — 適合摘要、分類與資料抽取。',
+        chat: '每一輪會把前面的對話整包重送，輸入 Token 會隨輪數快速成長。',
+        agent: '每次工具呼叫都會帶上基礎提示與前幾步輸出，最容易超出預算。',
+      },
+      labelProvider: '供應商',
+      labelModel: '主模型',
+      labelQuickFilter: '快速搜尋模型',
+      labelOutTok: '每輪輸出 Tokens',
+      labelTurns: '每段對話輪數',
+      labelSteps: '每任務工具步數',
+      labelStepAdd: '每步新增 Tokens',
+      labelCache: 'Prompt Cache 命中率',
+      labelSamplePrompt: '選填：貼上範例提示詞',
+      btnTrim: '清除多餘空白',
+      btnClear: '清空',
+      metricMonth: '預估月費',
+      metricYear: '預估年費',
+      metricDay: '預估日費',
+      unitSingle: '單次費用',
+      unitChat: '單段對話',
+      unitAgent: '單一任務',
+      reqsSingle: '每日呼叫次數',
+      reqsChat: '每日對話數',
+      reqsAgent: '每日任務數',
+      inSingle: '每次輸入 Tokens',
+      inChat: '每輪提問 Tokens',
+      inAgent: '基礎提示 + 工具 Tokens',
+      btnShare: '複製分享網址',
+      btnMd: '複製 Markdown',
+      btnCsv: '匯出 CSV',
+      savingsTitle: '同級更省錢替代方案',
+      routerTitle: '混合分流試算（Hybrid Router）',
+      routerDesc: '把簡單請求分流給便宜模型，複雜任務才留給旗艦模型。',
+      routerModel: '低價分流模型',
+      routerPct: '分流到低價模型的比例',
+      routerPrimary: '純主模型',
+      routerHybrid: '混合分流',
+      routerSaved: '每月現省',
+      chartTitle: '同負載跨供應商即時比價',
+      chartDesc: '點擊任一長條即可切換主模型',
+      compTitle: '熱門模型價格對決',
+      dirTitle: '即時 LLM 價格總表',
+      btnUse: '套用',
+      btnCalc: '試算',
+      selected: '目前選擇',
+      cheaper: '更省',
+      pricier: '較貴',
+      proLabel: '對比 {p} Pro 訂閱',
+      maxLabel: '對比 {p} Max 訂閱',
+      apiSaves: '用 API 月省 {x}',
+      planSaves: '買訂閱月省 {x}',
+      allProviders: '全部供應商',
+      allTiers: '全部等級',
     },
   };
 
-  function fmtUsd(value, decimals) {
-    if (!Number.isFinite(value) || value === 0) return '$0.00';
-    if (typeof decimals === 'number') {
-      return `$${value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
-    }
-    if (value < 0.01) return `$${value.toFixed(5)}`;
-    if (value < 1) return `$${value.toFixed(4)}`;
-    return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const PRESETS = {
+    'coding-agent': { mode: 'agent', inTok: 6000, outTok: 800, reqs: 40, turns: 6, steps: 8, stepAdd: 1200, cachePct: 75 },
+    'support-bot': { mode: 'chat', inTok: 1200, outTok: 350, reqs: 1500, turns: 6, steps: 6, stepAdd: 800, cachePct: 60 },
+    'rag-qa': { mode: 'single', inTok: 4500, outTok: 400, reqs: 2000, turns: 5, steps: 6, stepAdd: 800, cachePct: 40 },
+    'batch-sum': { mode: 'single', inTok: 3000, outTok: 300, reqs: 5000, turns: 5, steps: 6, stepAdd: 800, cachePct: 0 },
+    'personal': { mode: 'chat', inTok: 800, outTok: 400, reqs: 25, turns: 5, steps: 6, stepAdd: 800, cachePct: 50 },
+  };
+
+  const NOISY_RE = /(:free|:batch|:exacto|:extended|:tee|-tee$|-batch$|guard|embed|moderation|audio|image|vision-exp)/i;
+
+  let currentCurrency = 'USD';
+  let currentLang = 'en';
+  const rerenderCallbacks = [];
+
+  try {
+    const savedCur = localStorage.getItem('tokencost-currency');
+    if (savedCur && CURRENCIES[savedCur]) currentCurrency = savedCur;
+    const savedLang = localStorage.getItem('tokencost-lang');
+    if (savedLang && I18N[savedLang]) currentLang = savedLang;
+  } catch {
+    // ignore
   }
 
-  function fmtRate(value) {
-    if (value === 0) return 'Free';
-    if (value < 0.01) return `$${value.toFixed(4)}`;
-    if (value < 1) return `$${value.toFixed(3)}`;
-    return `$${value.toFixed(2)}`;
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+  }
+
+  function fmtMoney(usd, forceDecimals) {
+    if (!Number.isFinite(usd) || usd === 0) return `${CURRENCIES[currentCurrency].symbol}0.00`;
+    const cur = CURRENCIES[currentCurrency];
+    const val = usd * cur.rate;
+    const sym = cur.symbol;
+    if (typeof forceDecimals === 'number') {
+      return `${sym}${val.toLocaleString('en-US', { minimumFractionDigits: forceDecimals, maximumFractionDigits: forceDecimals })}`;
+    }
+    if (currentCurrency === 'USD' || currentCurrency === 'EUR') {
+      if (val < 0.01) return `${sym}${val.toFixed(5)}`;
+      if (val < 1) return `${sym}${val.toFixed(4)}`;
+      return `${sym}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    if (val < 1) return `${sym}${val.toFixed(2)}`;
+    return `${sym}${Math.round(val).toLocaleString('en-US')}`;
+  }
+
+  function fmtRate(usd) {
+    if (!Number.isFinite(usd) || usd === 0) return currentLang === 'zh' ? '免費' : 'Free';
+    const cur = CURRENCIES[currentCurrency];
+    const val = usd * cur.rate;
+    if (currentCurrency === 'USD' || currentCurrency === 'EUR') {
+      if (val < 0.01) return `${cur.symbol}${val.toFixed(4)}`;
+      if (val < 1) return `${cur.symbol}${val.toFixed(3)}`;
+      return `${cur.symbol}${val.toFixed(2)}`;
+    }
+    if (val < 1) return `${cur.symbol}${val.toFixed(2)}`;
+    return `${cur.symbol}${val.toFixed(val < 10 ? 1 : 0)}`;
   }
 
   function fmtCtx(tokens) {
     if (!tokens) return '—';
     if (tokens >= 1000000) return `${(tokens / 1000000).toFixed(tokens % 1000000 === 0 ? 0 : 1)}M`;
     return `${Math.round(tokens / 1000)}K`;
+  }
+
+  function fmtCompactTokens(n) {
+    if (!Number.isFinite(n) || n <= 0) return '0';
+    if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+    if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+    if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
+    return String(Math.round(n));
   }
 
   function escapeHtml(str) {
@@ -100,6 +246,47 @@
     return Math.max(1, Math.ceil(rest / 4 + cjk * 1.2));
   }
 
+  function showToast(msg) {
+    let el = document.getElementById('tokencost-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'tokencost-toast';
+      el.className = 'toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // fall through to textarea fallback
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
   function computeWorkloadTokens(state) {
     const inTok = Math.max(0, Number(state.inTok) || 0);
     const outTok = Math.max(0, Number(state.outTok) || 0);
@@ -114,28 +301,32 @@
     let outPerUnit = outTok;
 
     if (state.mode === 'chat') {
-      // Turn k re-sends prior turns' user+assistant tokens plus current user input
-      // Total input across T turns = T * inTok + (T*(T-1)/2) * (inTok + outTok)
       const totalIn = turns * inTok + (turns * (turns - 1) * 0.5) * (inTok + outTok);
       const repeatableIn = Math.max(0, totalIn - inTok);
       cachedInPerUnit = repeatableIn * cacheRatio;
       freshInPerUnit = totalIn - cachedInPerUnit;
       outPerUnit = turns * outTok;
     } else if (state.mode === 'agent') {
-      // Step k (0..S-1) sees base prompt + k * (stepAdd + outTok)
       const totalIn = steps * inTok + (steps * (steps - 1) * 0.5) * (stepAdd + outTok);
       const repeatableIn = Math.max(0, totalIn - inTok);
       cachedInPerUnit = repeatableIn * cacheRatio;
       freshInPerUnit = totalIn - cachedInPerUnit;
       outPerUnit = steps * outTok;
     } else {
-      // Single call: cacheRatio applies to prompt tokens
       cachedInPerUnit = inTok * cacheRatio;
       freshInPerUnit = inTok - cachedInPerUnit;
       outPerUnit = outTok;
     }
 
-    return { freshInPerUnit, cachedInPerUnit, outPerUnit, reqs };
+    return {
+      freshInPerUnit,
+      cachedInPerUnit,
+      outPerUnit,
+      reqs,
+      monthlyFreshIn: freshInPerUnit * reqs * 30,
+      monthlyCachedIn: cachedInPerUnit * reqs * 30,
+      monthlyOut: outPerUnit * reqs * 30,
+    };
   }
 
   function calcCostForModel(model, tokens) {
@@ -147,35 +338,84 @@
       (tokens.freshInPerUnit / 1e6) * model.inputPer1M +
       (tokens.cachedInPerUnit / 1e6) * cacheRate +
       (tokens.outPerUnit / 1e6) * model.outputPer1M;
+    const noCachePerUnit =
+      ((tokens.freshInPerUnit + tokens.cachedInPerUnit) / 1e6) * model.inputPer1M +
+      (tokens.outPerUnit / 1e6) * model.outputPer1M;
     const daily = perUnit * tokens.reqs;
     return {
       perUnit,
       daily,
       monthly: daily * 30,
       annual: daily * 365,
+      cacheSavedMonthly: Math.max(0, (noCachePerUnit - perUnit) * tokens.reqs * 30),
     };
   }
 
-  function initThemeToggle() {
-    const btn = document.getElementById('theme-toggle');
-    if (!btn) return;
-    function syncLabel() {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      btn.textContent = dark ? 'Light' : 'Dark';
-      btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    }
-    btn.addEventListener('click', () => {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const next = dark ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      try {
-        localStorage.setItem('tokencost-theme', next);
-      } catch {
-        // ignore storage restrictions
-      }
-      syncLabel();
+  function applyStaticTranslations() {
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
     });
-    syncLabel();
+    document.querySelectorAll('[data-preset]').forEach((chip) => {
+      const key = chip.getAttribute('data-preset');
+      if (I18N[currentLang].presets[key]) chip.textContent = I18N[currentLang].presets[key];
+    });
+    const langBtn = document.getElementById('lang-toggle');
+    if (langBtn) langBtn.textContent = currentLang === 'en' ? '繁中' : 'EN';
+  }
+
+  function initHeaderControls() {
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn) {
+      const syncLabel = () => {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        themeBtn.textContent = dark ? 'Light' : 'Dark';
+        themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      };
+      themeBtn.addEventListener('click', () => {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const next = dark ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem('tokencost-theme', next);
+        } catch {
+          // ignore
+        }
+        syncLabel();
+      });
+      syncLabel();
+    }
+
+    const curSelect = document.getElementById('currency-select');
+    if (curSelect) {
+      curSelect.value = currentCurrency;
+      curSelect.addEventListener('change', () => {
+        if (!CURRENCIES[curSelect.value]) return;
+        currentCurrency = curSelect.value;
+        try {
+          localStorage.setItem('tokencost-currency', currentCurrency);
+        } catch {
+          // ignore
+        }
+        rerenderCallbacks.forEach((fn) => fn());
+      });
+    }
+
+    const langBtn = document.getElementById('lang-toggle');
+    if (langBtn) {
+      langBtn.addEventListener('click', () => {
+        currentLang = currentLang === 'en' ? 'zh' : 'en';
+        try {
+          localStorage.setItem('tokencost-lang', currentLang);
+        } catch {
+          // ignore
+        }
+        applyStaticTranslations();
+        rerenderCallbacks.forEach((fn) => fn());
+      });
+    }
+
+    applyStaticTranslations();
   }
 
   function initKeyboardShortcuts() {
@@ -191,22 +431,13 @@
     });
   }
 
-  function flashButton(btn, label) {
-    if (!btn) return;
-    const prev = btn.textContent;
-    btn.textContent = label;
-    btn.disabled = true;
-    setTimeout(() => {
-      btn.textContent = prev;
-      btn.disabled = false;
-    }, 1500);
-  }
-
   function initHomeCalculator(models) {
     const modelSelect = document.getElementById('calc-model');
     if (!modelSelect) return;
 
     const providerSelect = document.getElementById('calc-provider');
+    const quickFilter = document.getElementById('calc-model-filter');
+    const quickPicksEl = document.getElementById('model-quick-picks');
     const inputNum = document.getElementById('calc-input-tokens');
     const inputRange = document.getElementById('calc-input-range');
     const outputNum = document.getElementById('calc-output-tokens');
@@ -220,8 +451,11 @@
     const cacheLabel = document.getElementById('cache-pct-label');
     const promptBox = document.getElementById('calc-sample-prompt');
     const promptEstimate = document.getElementById('prompt-token-estimate');
+    const trimBtn = document.getElementById('btn-trim-prompt');
+    const clearBtn = document.getElementById('btn-clear-prompt');
     const reqsLabel = document.getElementById('daily-reqs-label');
     const inputLabel = document.getElementById('input-tokens-label');
+    const modeExplain = document.getElementById('mode-explainer');
     const modeChatFields = document.getElementById('mode-chat-fields');
     const modeAgentFields = document.getElementById('mode-agent-fields');
 
@@ -240,6 +474,7 @@
     const outRateIn = document.getElementById('out-rate-in');
     const outRateOut = document.getElementById('out-rate-out');
     const outCtx = document.getElementById('out-ctx');
+    const tokenVolEl = document.getElementById('token-volume-summary');
     const breakevenBox = document.getElementById('breakeven-box');
     const savingsList = document.getElementById('savings-list');
     const liveChart = document.getElementById('live-chart');
@@ -261,9 +496,9 @@
       cachePct: 0,
       routerModelId: '',
       routerPct: 75,
+      chartScale: 'linear',
     };
 
-    // Hydrate from URL query params
     const params = new URLSearchParams(window.location.search);
     if (params.get('mode') && ['single', 'chat', 'agent'].includes(params.get('mode'))) {
       state.mode = params.get('mode');
@@ -281,16 +516,21 @@
       state.routerModelId = params.get('rm');
     }
 
-    // Default budget model for Hybrid Router
     if (!state.routerModelId) {
       const budgetCandidates = models.filter(
-        (m) => m.blendedPer1M > 0 && m.blendedPer1M < 0.6 && !/:free|:batch|:tee|-tee/i.test(m.id)
+        (m) => m.blendedPer1M > 0 && m.blendedPer1M < 0.6 && !NOISY_RE.test(m.id)
       );
       state.routerModelId = (budgetCandidates[0] || models[models.length - 1]).id;
     }
 
-    function populateModelOptions(filterProvider, preserveId) {
-      const list = filterProvider ? models.filter((m) => m.provider === filterProvider) : models;
+    function populateModelOptions(filterProvider, preserveId, queryText) {
+      const q = (queryText || '').trim().toLowerCase();
+      let list = models.filter((m) => {
+        if (filterProvider && m.provider !== filterProvider) return false;
+        if (q && !`${m.id} ${m.name} ${m.providerName}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!list.length) list = models.slice(0, 5);
       modelSelect.innerHTML = list
         .map(
           (m) =>
@@ -304,19 +544,63 @@
       }
     }
 
+    function selectModel(id, notify) {
+      const target = models.find((m) => m.id === id);
+      if (!target) return;
+      state.modelId = target.id;
+      if (providerSelect) providerSelect.value = '';
+      if (quickFilter) quickFilter.value = '';
+      populateModelOptions('', target.id, '');
+      render();
+      if (notify) showToast(`${target.providerName}: ${target.displayName}`);
+    }
+
+    window.__TOKENCOST_SELECT_MODEL__ = (id) => {
+      selectModel(id, true);
+      const calcEl = document.getElementById('calculator');
+      if (calcEl) calcEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
     const providers = [...new Map(models.map((m) => [m.provider, m.providerName])).entries()].sort((a, b) =>
       a[1].localeCompare(b[1])
     );
-    if (providerSelect) {
-      providerSelect.innerHTML =
-        '<option value="">All providers</option>' +
-        providers.map(([slug, name]) => `<option value="${escapeHtml(slug)}">${escapeHtml(name)}</option>`).join('');
-    }
-    populateModelOptions('', state.modelId);
 
-    if (routerSelect) {
+    function renderProviderOptions() {
+      if (!providerSelect) return;
+      const cur = providerSelect.value;
+      providerSelect.innerHTML =
+        `<option value="">${escapeHtml(t('allProviders'))}</option>` +
+        providers.map(([slug, name]) => `<option value="${escapeHtml(slug)}">${escapeHtml(name)}</option>`).join('');
+      providerSelect.value = cur;
+    }
+
+    // Build quick-pick pills (1 leading clean model per top 6 labs)
+    const quickProviders = ['openai', 'anthropic', 'google', 'deepseek', 'x-ai', 'qwen'];
+    const quickModels = [];
+    for (const p of quickProviders) {
+      const found =
+        models.find((m) => m.provider === p && m.hasPage && m.blendedPer1M > 0 && !NOISY_RE.test(m.id)) ||
+        models.find((m) => m.provider === p && m.blendedPer1M > 0);
+      if (found) quickModels.push(found);
+    }
+
+    function renderQuickPicks() {
+      if (!quickPicksEl) return;
+      quickPicksEl.innerHTML = quickModels
+        .map(
+          (m) =>
+            `<button type="button" class="quick-pick${m.id === state.modelId ? ' active' : ''}" data-quick-id="${escapeHtml(m.id)}">${escapeHtml(m.providerName)}</button>`
+        )
+        .join('');
+      quickPicksEl.querySelectorAll('[data-quick-id]').forEach((btn) => {
+        btn.addEventListener('click', () => selectModel(btn.getAttribute('data-quick-id'), false));
+      });
+    }
+
+    function populateRouterOptions() {
+      if (!routerSelect) return;
       const routerPool = [...models]
-        .filter((m) => m.blendedPer1M > 0 && m.blendedPer1M < 2.5)
+        .filter((m) => m.blendedPer1M > 0 && m.blendedPer1M < 2.5 && !NOISY_RE.test(m.id))
         .sort((a, b) => a.blendedPer1M - b.blendedPer1M)
         .slice(0, 60);
       if (!routerPool.some((m) => m.id === state.routerModelId)) {
@@ -331,6 +615,10 @@
         .join('');
       routerSelect.value = state.routerModelId;
     }
+
+    renderProviderOptions();
+    populateModelOptions('', state.modelId, '');
+    populateRouterOptions();
 
     function syncInputsFromState() {
       if (inputNum) inputNum.value = state.inTok;
@@ -358,44 +646,45 @@
 
       if (modeChatFields) modeChatFields.hidden = state.mode !== 'chat';
       if (modeAgentFields) modeAgentFields.hidden = state.mode !== 'agent';
+      if (modeExplain) modeExplain.textContent = t('modeExplain')[state.mode];
       if (reqsLabel) {
         reqsLabel.textContent =
-          state.mode === 'chat' ? 'Chats / day' : state.mode === 'agent' ? 'Agent tasks / day' : 'Daily requests';
+          state.mode === 'chat' ? t('reqsChat') : state.mode === 'agent' ? t('reqsAgent') : t('reqsSingle');
       }
       if (inputLabel) {
         inputLabel.textContent =
-          state.mode === 'agent'
-            ? 'Base prompt + tools tokens'
-            : state.mode === 'chat'
-              ? 'Avg user tokens / turn'
-              : 'Input tokens / request';
+          state.mode === 'agent' ? t('inAgent') : state.mode === 'chat' ? t('inChat') : t('inSingle');
       }
       if (outUnitLabel) {
         outUnitLabel.textContent =
-          state.mode === 'chat' ? 'Per chat' : state.mode === 'agent' ? 'Per task' : 'Per request';
+          state.mode === 'chat' ? t('unitChat') : state.mode === 'agent' ? t('unitAgent') : t('unitSingle');
       }
     }
 
-    function syncUrl() {
-      const q = new URLSearchParams();
-      q.set('m', state.modelId);
-      q.set('mode', state.mode);
-      q.set('inTok', String(state.inTok));
-      q.set('outTok', String(state.outTok));
-      q.set('reqs', String(state.reqs));
-      if (state.mode === 'chat') q.set('turns', String(state.turns));
-      if (state.mode === 'agent') {
-        q.set('steps', String(state.steps));
-        q.set('stepAdd', String(state.stepAdd));
-      }
-      if (state.cachePct > 0) q.set('cachePct', String(state.cachePct));
-      q.set('rm', state.routerModelId);
-      q.set('routerPct', String(state.routerPct));
-      try {
-        window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}${window.location.hash}`);
-      } catch {
-        // ignore if disallowed
-      }
+    let urlTimer = null;
+    function scheduleSyncUrl() {
+      clearTimeout(urlTimer);
+      urlTimer = setTimeout(() => {
+        const q = new URLSearchParams();
+        q.set('m', state.modelId);
+        q.set('mode', state.mode);
+        q.set('inTok', String(state.inTok));
+        q.set('outTok', String(state.outTok));
+        q.set('reqs', String(state.reqs));
+        if (state.mode === 'chat') q.set('turns', String(state.turns));
+        if (state.mode === 'agent') {
+          q.set('steps', String(state.steps));
+          q.set('stepAdd', String(state.stepAdd));
+        }
+        if (state.cachePct > 0) q.set('cachePct', String(state.cachePct));
+        q.set('rm', state.routerModelId);
+        q.set('routerPct', String(state.routerPct));
+        try {
+          window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}${window.location.hash}`);
+        } catch {
+          // ignore
+        }
+      }, 250);
     }
 
     let lastSnapshot = null;
@@ -417,55 +706,81 @@
       return picked.slice(0, 8);
     }
 
+    function updatePromptCounter() {
+      if (!promptBox || !promptEstimate) return;
+      const raw = promptBox.value;
+      const chars = raw.length;
+      const words = raw.trim() ? raw.trim().split(/\s+/).length : 0;
+      const est = estimateTokens(raw);
+      promptEstimate.textContent =
+        est > 0
+          ? `${chars} chars · ${words} words · ~${est.toLocaleString('en-US')} tokens`
+          : currentLang === 'zh'
+            ? '貼上文字自動估算 Input Tokens'
+            : 'Paste text to auto-fill input tokens';
+    }
+
     function render() {
+      renderProviderOptions();
+      renderQuickPicks();
+      syncInputsFromState();
+
       const model = models.find((m) => m.id === state.modelId) || models[0];
       const budgetModel = models.find((m) => m.id === state.routerModelId) || models[models.length - 1];
       const tokens = computeWorkloadTokens(state);
       const cost = calcCostForModel(model, tokens);
       const budgetCost = calcCostForModel(budgetModel, tokens);
 
-      if (outReq) outReq.textContent = fmtUsd(cost.perUnit);
-      if (outDay) outDay.textContent = fmtUsd(cost.daily);
-      if (outMonth) outMonth.textContent = fmtUsd(cost.monthly);
-      if (outYear) outYear.textContent = fmtUsd(cost.annual, 0);
+      if (outReq) outReq.textContent = fmtMoney(cost.perUnit);
+      if (outDay) outDay.textContent = fmtMoney(cost.daily);
+      if (outMonth) outMonth.textContent = fmtMoney(cost.monthly);
+      if (outYear) outYear.textContent = fmtMoney(cost.annual, 0);
       if (outRateIn) outRateIn.textContent = fmtRate(model.inputPer1M);
       if (outRateOut) outRateOut.textContent = fmtRate(model.outputPer1M);
       if (outCtx) outCtx.textContent = fmtCtx(model.contextLength);
 
-      // Break-even vs $20 Pro / $200 Max flat subscriptions
+      if (tokenVolEl) {
+        const cachePart =
+          cost.cacheSavedMonthly > 0.001
+            ? `<strong>Cache saves ${fmtMoney(cost.cacheSavedMonthly)}/mo</strong>`
+            : `<span>${currentLang === 'zh' ? '每月總量' : 'Monthly volume'}</span>`;
+        tokenVolEl.innerHTML =
+          `<span>${fmtCompactTokens(tokens.monthlyFreshIn)} fresh in · ${fmtCompactTokens(tokens.monthlyCachedIn)} cached · ${fmtCompactTokens(tokens.monthlyOut)} out</span>${cachePart}`;
+      }
+
       if (breakevenBox) {
         const diff20 = cost.monthly - 20;
         const diff200 = cost.monthly - 200;
+        const p20 = fmtMoney(20, 0);
+        const p200 = fmtMoney(200, 0);
         const row20 =
           diff20 <= 0
-            ? `<span class="breakeven-win">API saves ${fmtUsd(Math.abs(diff20))}/mo vs $20 Pro</span>`
-            : `<span class="breakeven-over">$20 Pro saves ${fmtUsd(diff20)}/mo</span>`;
+            ? `<span class="breakeven-win">${t('apiSaves').replace('{x}', fmtMoney(Math.abs(diff20)))}</span>`
+            : `<span class="breakeven-over">${t('planSaves').replace('{x}', fmtMoney(diff20))}</span>`;
         const row200 =
           diff200 <= 0
-            ? `<span class="breakeven-win">API saves ${fmtUsd(Math.abs(diff200))}/mo vs $200 Max</span>`
-            : `<span class="breakeven-over">$200 Max saves ${fmtUsd(diff200)}/mo</span>`;
+            ? `<span class="breakeven-win">${t('apiSaves').replace('{x}', fmtMoney(Math.abs(diff200)))}</span>`
+            : `<span class="breakeven-over">${t('planSaves').replace('{x}', fmtMoney(diff200))}</span>`;
         breakevenBox.innerHTML =
-          `<div class="breakeven-row"><span>vs $20/mo Pro plan</span><strong>${row20}</strong></div>` +
-          `<div class="breakeven-row"><span>vs $200/mo Max plan</span><strong>${row200}</strong></div>`;
+          `<div class="breakeven-row"><span>${t('proLabel').replace('{p}', p20)}</span><strong>${row20}</strong></div>` +
+          `<div class="breakeven-row"><span>${t('maxLabel').replace('{p}', p200)}</span><strong>${row200}</strong></div>`;
       }
 
-      // Hybrid router calculation
       const routeRatio = Math.min(0.95, Math.max(0, state.routerPct / 100));
       const hybridMonthly = cost.monthly * (1 - routeRatio) + budgetCost.monthly * routeRatio;
       const hybridSaved = Math.max(0, cost.monthly - hybridMonthly);
       const hybridSavedPct = cost.monthly > 0 ? Math.round((hybridSaved / cost.monthly) * 100) : 0;
-      if (routerPrimaryEl) routerPrimaryEl.textContent = fmtUsd(cost.monthly);
-      if (routerHybridEl) routerHybridEl.textContent = fmtUsd(hybridMonthly);
-      if (routerSavedEl) routerSavedEl.textContent = `${fmtUsd(hybridSaved)} (${hybridSavedPct}%)`;
+      if (routerPrimaryEl) routerPrimaryEl.textContent = fmtMoney(cost.monthly);
+      if (routerHybridEl) routerHybridEl.textContent = fmtMoney(hybridMonthly);
+      if (routerSavedEl) routerSavedEl.textContent = `${fmtMoney(hybridSaved)} (${hybridSavedPct}%)`;
 
-      // Switch & Save alternatives
       const alts = models
         .filter(
           (m) =>
             m.id !== model.id &&
             m.provider !== model.provider &&
             m.contextLength >= Math.min(model.contextLength, 128000) &&
-            !/:free|:batch|:tee|-tee|guard|embed/i.test(m.id)
+            !NOISY_RE.test(m.id)
         )
         .map((m) => ({ model: m, cost: calcCostForModel(m, tokens) }))
         .filter((x) => x.cost.monthly < cost.monthly * 0.92 && x.cost.monthly > 0)
@@ -478,7 +793,7 @@
             '<div class="savings-item"><div><strong>Already free</strong><span class="savings-sub">No lower-cost alternative available.</span></div></div>';
         } else if (!alts.length) {
           savingsList.innerHTML =
-            '<div class="savings-item"><div><strong>Lowest tier selected</strong><span class="savings-sub">This model is already among the cheapest paid options.</span></div></div>';
+            '<div class="savings-item"><div><strong>Lowest tier selected</strong><span class="savings-sub">Already among the cheapest paid options.</span></div></div>';
         } else {
           savingsList.innerHTML = alts
             .map(({ model: alt, cost: altCost }) => {
@@ -487,55 +802,73 @@
               return `<div class="savings-item">
                 <div>
                   <strong>${escapeHtml(alt.providerName)}: ${escapeHtml(alt.displayName)}</strong>
-                  <span class="savings-sub">${fmtUsd(altCost.monthly)}/mo · ${fmtCtx(alt.contextLength)} ctx</span>
+                  <span class="savings-sub">${fmtMoney(altCost.monthly)}/mo · ${fmtCtx(alt.contextLength)} ctx</span>
                 </div>
-                <span class="savings-badge">Save ${pct}% (${fmtUsd(saved)})</span>
+                <div class="savings-actions">
+                  <span class="savings-badge">-${pct}% (${fmtMoney(saved)})</span>
+                  <button type="button" class="btn btn-sm" data-use-alt="${escapeHtml(alt.id)}">${escapeHtml(t('btnUse'))}</button>
+                </div>
               </div>`;
             })
             .join('');
+          savingsList.querySelectorAll('[data-use-alt]').forEach((btn) => {
+            btn.addEventListener('click', () => selectModel(btn.getAttribute('data-use-alt'), true));
+          });
         }
       }
 
-      // Live Cross-Provider Horizontal Bar Chart
       if (liveChart) {
         const chartData = getChartModels(model)
           .map((m) => ({ model: m, monthly: calcCostForModel(m, tokens).monthly }))
           .sort((a, b) => a.monthly - b.monthly);
         const maxVal = Math.max(0.01, ...chartData.map((d) => d.monthly));
+        const maxLog = Math.log10(maxVal * 100 + 1);
 
         liveChart.innerHTML = chartData
           .map(({ model: m, monthly }) => {
-            const scale = Math.max(0.02, monthly / maxVal);
+            const scale =
+              state.chartScale === 'log'
+                ? Math.max(0.03, Math.log10(monthly * 100 + 1) / Math.max(0.01, maxLog))
+                : Math.max(0.02, monthly / maxVal);
             const selected = m.id === model.id;
+            let multText = t('selected');
+            if (!selected && cost.monthly > 0 && monthly > 0) {
+              if (monthly < cost.monthly) {
+                multText = `${(cost.monthly / monthly).toFixed(1)}x ${t('cheaper')}`;
+              } else {
+                multText = `${(monthly / cost.monthly).toFixed(1)}x ${t('pricier')}`;
+              }
+            } else if (!selected) {
+              multText = '—';
+            }
             return `<button type="button" class="chart-row${selected ? ' selected' : ''}" data-pick-model="${escapeHtml(m.id)}">
               <span class="chart-label">${escapeHtml(m.displayName)}<small>${escapeHtml(m.providerName)}</small></span>
               <span class="chart-track"><span class="chart-fill" style="display:block;transform:scaleX(${scale.toFixed(4)})"></span></span>
-              <span class="chart-val">${fmtUsd(monthly)}/mo</span>
+              <span class="chart-meta">
+                <span class="chart-val">${fmtMoney(monthly)}/mo</span>
+                <span class="chart-mult">${escapeHtml(multText)}</span>
+              </span>
             </button>`;
           })
           .join('');
 
         liveChart.querySelectorAll('[data-pick-model]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-pick-model');
-            if (!id) return;
-            if (providerSelect) providerSelect.value = '';
-            populateModelOptions('', id);
-            render();
-          });
+          btn.addEventListener('click', () => selectModel(btn.getAttribute('data-pick-model'), true));
         });
       }
 
+      document.querySelectorAll('[data-chart-scale]').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-chart-scale') === state.chartScale);
+      });
+
       lastSnapshot = { model, budgetModel, cost, hybridMonthly, hybridSaved, hybridSavedPct, alts, tokens };
-      syncUrl();
+      scheduleSyncUrl();
     }
 
-    // Bind events
     document.querySelectorAll('[data-mode]').forEach((tab) => {
       tab.addEventListener('click', () => {
         state.mode = tab.getAttribute('data-mode');
         state.preset = '';
-        syncInputsFromState();
         render();
       });
     });
@@ -554,7 +887,14 @@
         state.steps = p.steps;
         state.stepAdd = p.stepAdd;
         state.cachePct = p.cachePct;
-        syncInputsFromState();
+        render();
+        showToast(I18N[currentLang].presets[key] || key);
+      });
+    });
+
+    document.querySelectorAll('[data-chart-scale]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.chartScale = btn.getAttribute('data-chart-scale') || 'linear';
         render();
       });
     });
@@ -579,83 +919,57 @@
     bindPair(outputNum, outputRange, 'outTok');
     bindPair(reqsNum, reqsRange, 'reqs');
 
-    if (turnsNum) {
-      turnsNum.addEventListener('input', () => {
-        state.turns = Math.max(1, Number(turnsNum.value) || 1);
-        state.preset = '';
-        render();
-      });
-    }
-    if (stepsNum) {
-      stepsNum.addEventListener('input', () => {
-        state.steps = Math.max(1, Number(stepsNum.value) || 1);
-        state.preset = '';
-        render();
-      });
-    }
-    if (stepAddNum) {
-      stepAddNum.addEventListener('input', () => {
-        state.stepAdd = Math.max(0, Number(stepAddNum.value) || 0);
-        state.preset = '';
-        render();
-      });
-    }
-    if (cacheRange) {
-      cacheRange.addEventListener('input', () => {
-        state.cachePct = Number(cacheRange.value) || 0;
-        if (cacheLabel) cacheLabel.textContent = `${state.cachePct}%`;
-        state.preset = '';
-        render();
-      });
-    }
-    if (providerSelect) {
-      providerSelect.addEventListener('change', () => {
-        populateModelOptions(providerSelect.value, state.modelId);
-        render();
-      });
-    }
-    modelSelect.addEventListener('change', () => {
-      state.modelId = modelSelect.value;
-      render();
-    });
-    if (routerSelect) {
-      routerSelect.addEventListener('change', () => {
-        state.routerModelId = routerSelect.value;
-        render();
-      });
-    }
-    if (routerPctRange) {
-      routerPctRange.addEventListener('input', () => {
-        state.routerPct = Number(routerPctRange.value) || 0;
-        if (routerPctLabel) routerPctLabel.textContent = `${state.routerPct}%`;
-        render();
-      });
-    }
+    if (turnsNum) turnsNum.addEventListener('input', () => { state.turns = Math.max(1, Number(turnsNum.value) || 1); state.preset = ''; render(); });
+    if (stepsNum) stepsNum.addEventListener('input', () => { state.steps = Math.max(1, Number(stepsNum.value) || 1); state.preset = ''; render(); });
+    if (stepAddNum) stepAddNum.addEventListener('input', () => { state.stepAdd = Math.max(0, Number(stepAddNum.value) || 0); state.preset = ''; render(); });
+    if (cacheRange) cacheRange.addEventListener('input', () => { state.cachePct = Number(cacheRange.value) || 0; state.preset = ''; render(); });
+    if (providerSelect) providerSelect.addEventListener('change', () => { populateModelOptions(providerSelect.value, state.modelId, quickFilter?.value || ''); render(); });
+    if (quickFilter) quickFilter.addEventListener('input', () => { populateModelOptions(providerSelect?.value || '', state.modelId, quickFilter.value); render(); });
+    modelSelect.addEventListener('change', () => { state.modelId = modelSelect.value; render(); });
+    if (routerSelect) routerSelect.addEventListener('change', () => { state.routerModelId = routerSelect.value; render(); });
+    if (routerPctRange) routerPctRange.addEventListener('input', () => { state.routerPct = Number(routerPctRange.value) || 0; render(); });
+
     if (promptBox) {
       promptBox.addEventListener('input', () => {
+        updatePromptCounter();
         const est = estimateTokens(promptBox.value);
-        if (promptEstimate) {
-          promptEstimate.textContent =
-            est > 0 ? `Estimated ~${est.toLocaleString('en-US')} input tokens` : 'Paste text to auto-fill input tokens';
-        }
         if (est > 0) {
           state.inTok = est;
-          if (inputNum) inputNum.value = est;
-          if (inputRange) inputRange.value = Math.min(Number(inputRange.max), est);
           render();
         }
       });
     }
 
-    // Utility buttons
+    if (trimBtn && promptBox) {
+      trimBtn.addEventListener('click', () => {
+        const before = estimateTokens(promptBox.value);
+        const trimmed = promptBox.value
+          .replace(/[ \t]+/g, ' ')
+          .replace(/\n{3,}/g, '\n\n')
+          .split('\n')
+          .map((l) => l.trim())
+          .join('\n')
+          .trim();
+        promptBox.value = trimmed;
+        const after = estimateTokens(trimmed);
+        updatePromptCounter();
+        if (after > 0) state.inTok = after;
+        render();
+        showToast(`Trimmed: saved ${Math.max(0, before - after)} tokens`);
+      });
+    }
+
+    if (clearBtn && promptBox) {
+      clearBtn.addEventListener('click', () => {
+        promptBox.value = '';
+        updatePromptCounter();
+      });
+    }
+
     if (copyLinkBtn) {
       copyLinkBtn.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(window.location.href);
-          flashButton(copyLinkBtn, 'Copied');
-        } catch {
-          flashButton(copyLinkBtn, 'Copy failed');
-        }
+        const ok = await copyText(window.location.href);
+        showToast(ok ? 'Share link copied' : 'Copy failed');
       });
     }
 
@@ -666,21 +980,17 @@
         const lines = [
           `### AI API Cost Estimate (${model.providerName} ${model.displayName})`,
           `- **Mode:** ${state.mode} | **Daily units:** ${state.reqs} | **Cache hit:** ${state.cachePct}%`,
-          `- **Monthly:** ${fmtUsd(cost.monthly)} | **Annual:** ${fmtUsd(cost.annual, 0)}`,
-          `- **Hybrid (${state.routerPct}% → ${budgetModel.displayName}):** ${fmtUsd(hybridMonthly)}/mo (save ${hybridSavedPct}%)`,
+          `- **Monthly:** ${fmtMoney(cost.monthly)} | **Annual:** ${fmtMoney(cost.annual, 0)}`,
+          `- **Hybrid (${state.routerPct}% → ${budgetModel.displayName}):** ${fmtMoney(hybridMonthly)}/mo (save ${hybridSavedPct}%)`,
           '',
           '| Alternative | Monthly | Context |',
           '| --- | ---: | ---: |',
-          ...alts.map((a) => `| ${a.model.providerName}: ${a.model.displayName} | ${fmtUsd(a.cost.monthly)} | ${fmtCtx(a.model.contextLength)} |`),
+          ...alts.map((a) => `| ${a.model.providerName}: ${a.model.displayName} | ${fmtMoney(a.cost.monthly)} | ${fmtCtx(a.model.contextLength)} |`),
           '',
           `Generated with TokenCost: ${window.location.href}`,
         ];
-        try {
-          await navigator.clipboard.writeText(lines.join('\n'));
-          flashButton(copyMdBtn, 'Copied');
-        } catch {
-          flashButton(copyMdBtn, 'Copy failed');
-        }
+        const ok = await copyText(lines.join('\n'));
+        showToast(ok ? 'Markdown copied' : 'Copy failed');
       });
     }
 
@@ -688,7 +998,7 @@
       exportCsvBtn.addEventListener('click', () => {
         if (!lastSnapshot) return;
         const { tokens } = lastSnapshot;
-        const rows = [['Model', 'Provider', 'Input/1M', 'Output/1M', 'Context', 'Monthly USD', 'Annual USD']];
+        const rows = [['Model', 'Provider', 'Input/1M (USD)', 'Output/1M (USD)', 'Context', 'Monthly USD', 'Annual USD']];
         const top = models
           .filter((m) => m.hasPage || m.id === state.modelId)
           .slice(0, 25)
@@ -714,11 +1024,18 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        flashButton(exportCsvBtn, 'Exported');
+        showToast('CSV exported');
       });
     }
 
-    syncInputsFromState();
+    rerenderCallbacks.push(() => {
+      populateModelOptions(providerSelect?.value || '', state.modelId, quickFilter?.value || '');
+      populateRouterOptions();
+      updatePromptCounter();
+      render();
+    });
+
+    updatePromptCounter();
     render();
   }
 
@@ -733,24 +1050,29 @@
     let sortKey = 'blendedPer1M';
     let sortDir = 1;
 
-    if (provider) {
-      const providers = [...new Map(models.map((m) => [m.provider, m.providerName])).entries()].sort((a, b) =>
-        a[1].localeCompare(b[1])
-      );
+    const providers = [...new Map(models.map((m) => [m.provider, m.providerName])).entries()].sort((a, b) =>
+      a[1].localeCompare(b[1])
+    );
+
+    function renderProviders() {
+      if (!provider) return;
+      const cur = provider.value;
       provider.innerHTML =
-        '<option value="">All providers</option>' +
+        `<option value="">${escapeHtml(t('allProviders'))}</option>` +
         providers.map(([slug, name]) => `<option value="${escapeHtml(slug)}">${escapeHtml(name)}</option>`).join('');
+      provider.value = cur;
     }
 
     function render() {
+      renderProviders();
       const q = (search?.value || '').trim().toLowerCase();
       const p = provider?.value || '';
-      const t = tier?.value || '';
+      const ti = tier?.value || '';
 
       const filtered = models
         .filter((m) => {
           if (p && m.provider !== p) return false;
-          if (t && m.tier !== t) return false;
+          if (ti && m.tier !== ti) return false;
           if (q && !`${m.id} ${m.name} ${m.providerName}`.toLowerCase().includes(q)) return false;
           return true;
         })
@@ -775,9 +1097,17 @@
             <td class="num">${fmtRate(m.outputPer1M)}</td>
             <td class="num hide-sm">${fmtCtx(m.contextLength)}</td>
             <td class="hide-sm"><span class="tier-tag tier-${escapeHtml(m.tier)}">${escapeHtml(m.tier)}</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="${escapeHtml(m.id)}">${escapeHtml(t('btnCalc'))}</button></td>
           </tr>`;
         })
         .join('');
+
+      tbody.querySelectorAll('[data-table-calc]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-table-calc');
+          if (window.__TOKENCOST_SELECT_MODEL__) window.__TOKENCOST_SELECT_MODEL__(id);
+        });
+      });
     }
 
     document.querySelectorAll('[data-sort]').forEach((btn) => {
@@ -795,6 +1125,7 @@
     if (search) search.addEventListener('input', render);
     if (provider) provider.addEventListener('change', render);
     if (tier) tier.addEventListener('change', render);
+    rerenderCallbacks.push(render);
     render();
   }
 
@@ -818,8 +1149,8 @@
       const reqs = Math.max(0, Number(reqsEl?.value) || 0);
       const mA = ((inp / 1e6) * inA + (out / 1e6) * outA) * reqs * 30;
       const mB = ((inp / 1e6) * inB + (out / 1e6) * outB) * reqs * 30;
-      if (resA) resA.textContent = fmtUsd(mA);
-      if (resB) resB.textContent = fmtUsd(mB);
+      if (resA) resA.textContent = fmtMoney(mA);
+      if (resB) resB.textContent = fmtMoney(mB);
       if (diffEl) {
         const diff = Math.abs(mA - mB);
         if (diff < 0.001) {
@@ -828,19 +1159,76 @@
           const cheaper = mA < mB ? root.dataset.nameA : root.dataset.nameB;
           const higher = Math.max(mA, mB);
           const pct = higher > 0 ? Math.round((diff / higher) * 100) : 0;
-          diffEl.textContent = `${cheaper} saves ${fmtUsd(diff)}/mo (${pct}%)`;
+          diffEl.textContent = `${cheaper} saves ${fmtMoney(diff)}/mo (${pct}%)`;
         }
       }
     }
 
     [inputEl, outputEl, reqsEl].forEach((el) => el && el.addEventListener('input', update));
+    rerenderCallbacks.push(update);
+    update();
+  }
+
+  function initBudgetSimulator() {
+    const sim = document.getElementById('budget-sim');
+    if (!sim) return;
+    const spendEl = document.getElementById('sim-daily-spend');
+    const limitEl = document.getElementById('sim-daily-limit');
+    const monthEl = document.getElementById('sim-month-spend');
+    const monthLimitEl = document.getElementById('sim-month-limit');
+    const badgeEl = document.getElementById('sim-status-badge');
+    const outEl = document.getElementById('sim-output');
+
+    function update() {
+      const ds = Math.max(0, Number(spendEl?.value) || 0);
+      const dl = Math.max(0.1, Number(limitEl?.value) || 5);
+      const ms = Math.max(0, Number(monthEl?.value) || 0);
+      const ml = Math.max(1, Number(monthLimitEl?.value) || 100);
+      const dPct = (ds / dl) * 100;
+      const mPct = (ms / ml) * 100;
+
+      let status = 'OK';
+      const findings = [];
+      if (dPct >= 100) {
+        status = 'CRITICAL';
+        findings.push(`Daily spend ${fmtMoney(ds)} exceeded limit ${fmtMoney(dl)}`);
+      } else if (dPct >= 80) {
+        status = 'WARNING';
+        findings.push(`Daily spend ${fmtMoney(ds)} reached ${dPct.toFixed(0)}% of ${fmtMoney(dl)}`);
+      }
+      if (mPct >= 100) {
+        status = 'CRITICAL';
+        findings.push(`Monthly spend ${fmtMoney(ms)} exceeded limit ${fmtMoney(ml)}`);
+      } else if (mPct >= 80) {
+        if (status !== 'CRITICAL') status = 'WARNING';
+        findings.push(`Monthly spend ${fmtMoney(ms)} reached ${mPct.toFixed(0)}% of ${fmtMoney(ml)}`);
+      }
+
+      if (badgeEl) {
+        badgeEl.textContent = status;
+        badgeEl.className = `budget-sim-status${status === 'WARNING' ? ' warning' : status === 'CRITICAL' ? ' critical' : ''}`;
+      }
+      if (outEl) {
+        outEl.textContent = [
+          `[AI API Budget Guard] Status: ${status}`,
+          `Source: OpenRouter API (/api/v1/auth/key)`,
+          `Daily:   ${fmtMoney(ds)} / ${fmtMoney(dl)} (${dPct.toFixed(1)}%)`,
+          `Monthly: ${fmtMoney(ms)} / ${fmtMoney(ml)} (${mPct.toFixed(1)}%)`,
+          findings.length ? `Alerts:\n${findings.map((f) => `  - ${f}`).join('\n')}` : 'Alerts: None',
+        ].join('\n');
+      }
+    }
+
+    [spendEl, limitEl, monthEl, monthLimitEl].forEach((el) => el && el.addEventListener('input', update));
+    rerenderCallbacks.push(update);
     update();
   }
 
   async function boot() {
-    initThemeToggle();
+    initHeaderControls();
     initKeyboardShortcuts();
     initCompareMiniCalc();
+    initBudgetSimulator();
     if (!document.getElementById('calc-model') && !document.getElementById('models-tbody')) return;
     try {
       const res = await fetch(`${basePath}/data/models.json`);

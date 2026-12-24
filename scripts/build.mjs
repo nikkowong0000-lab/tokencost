@@ -99,13 +99,22 @@ function renderHeader(config, basePath) {
       <span>${esc(config.siteName)}</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
-      <a href="${basePath}/#calculator">Calculator</a>
-      <a href="${basePath}/#compare-chart" class="hide-sm">Chart</a>
-      <a href="${basePath}/#models">Pricing</a>
-      <a href="${basePath}/#comparisons" class="hide-sm">Comparisons</a>
-      <a href="${basePath}/toolkit/">Budget Kit</a>
-      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
+      <a href="${basePath}/#calculator" data-i18n="navCalc">Calculator</a>
+      <a href="${basePath}/#compare-chart" class="hide-sm" data-i18n="navChart">Chart</a>
+      <a href="${basePath}/#models" data-i18n="navPricing">Pricing</a>
+      <a href="${basePath}/#comparisons" class="hide-sm" data-i18n="navCompare">Comparisons</a>
+      <a href="${basePath}/toolkit/" data-i18n="navToolkit">Budget Kit</a>
     </nav>
+    <div class="header-controls">
+      <select id="currency-select" class="currency-select" aria-label="Currency">
+        <option value="USD">USD</option>
+        <option value="TWD">TWD</option>
+        <option value="EUR">EUR</option>
+        <option value="JPY">JPY</option>
+      </select>
+      <button type="button" id="lang-toggle" class="theme-toggle" aria-label="Toggle language">繁中</button>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
+    </div>
   </div>
 </header>`;
 }
@@ -251,7 +260,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
   const bodyHtml = `
 <section class="hero">
   <div class="container">
-    <h1>AI API Cost Workbench</h1>
+    <h1 data-i18n="heroTitle">AI API Cost Workbench</h1>
     <p class="hero-sub">Model single calls, multi-turn chats, and agent loops across ${data.totalModels} LLMs — then test hybrid routing and break-even against flat subscriptions.</p>
     <p class="meta-line">Synced ${esc(data.updatedAt)} from OpenRouter public catalog · ${data.providers.length} providers · Press <code>/</code> to search models</p>
   </div>
@@ -260,7 +269,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 <section class="section" id="calculator" style="padding-top:6px;">
   <div class="container">
     <div class="preset-bar" id="calc-presets" role="group" aria-label="Workload presets">
-      <span class="preset-label">Presets:</span>
+      <span class="preset-label" data-i18n="presetLabel">Presets:</span>
       <button type="button" class="preset-chip" data-preset="coding-agent">Coding Agent</button>
       <button type="button" class="preset-chip" data-preset="support-bot">Support Chatbot</button>
       <button type="button" class="preset-chip" data-preset="rag-qa">RAG Q&amp;A</button>
@@ -271,24 +280,32 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
     <div class="calc-grid">
       <div class="panel">
         <div class="mode-tabs" role="tablist" aria-label="Workload mode">
-          <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="single">Single Call</button>
-          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="chat">Multi-Turn Chat</button>
-          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="agent">Agent Loop</button>
+          <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="single" data-i18n="modeSingle">Single Call</button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="chat" data-i18n="modeChat">Multi-Turn Chat</button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="agent" data-i18n="modeAgent">Agent Loop</button>
         </div>
+        <p class="mode-explainer" id="mode-explainer">One prompt in, one response out — ideal for extraction, summarization, and classification.</p>
+
+        <div class="quick-picks" id="model-quick-picks" aria-label="Quick pick popular providers"></div>
 
         <div class="two-col field">
           <div>
-            <label for="calc-provider">Provider</label>
+            <label for="calc-provider" data-i18n="labelProvider">Provider</label>
             <select id="calc-provider">
               <option value="">All providers</option>
             </select>
           </div>
           <div>
-            <label for="calc-model">Primary model</label>
-            <select id="calc-model">
-              <option value="${esc(defaultModel.id)}">${esc(defaultModel.providerName)}: ${esc(defaultModel.displayName)}</option>
-            </select>
+            <label for="calc-model-filter" data-i18n="labelQuickFilter">Filter models</label>
+            <input id="calc-model-filter" type="search" placeholder="Filter ${data.totalModels} models...">
           </div>
+        </div>
+
+        <div class="field">
+          <label for="calc-model" data-i18n="labelModel">Primary model</label>
+          <select id="calc-model">
+            <option value="${esc(defaultModel.id)}">${esc(defaultModel.providerName)}: ${esc(defaultModel.displayName)}</option>
+          </select>
         </div>
 
         <div class="field">
@@ -304,7 +321,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
         <div class="field">
           <div class="field-row">
-            <label for="calc-output-tokens">Output tokens / turn</label>
+            <label for="calc-output-tokens" data-i18n="labelOutTok">Output tokens / turn</label>
             <span class="hint tabular">Generated completion</span>
           </div>
           <div class="two-col" style="grid-template-columns:120px 1fr;align-items:center;">
@@ -315,8 +332,8 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
         <div class="field mode-fields" id="mode-chat-fields" hidden>
           <div class="field-row">
-            <label for="calc-turns">Turns per conversation</label>
-            <span class="hint">Models cumulative history growth</span>
+            <label for="calc-turns" data-i18n="labelTurns">Turns per conversation</label>
+            <span class="hint">Cumulative history</span>
           </div>
           <input id="calc-turns" type="number" min="1" max="100" step="1" value="6">
         </div>
@@ -324,11 +341,11 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
         <div class="field mode-fields" id="mode-agent-fields" hidden>
           <div class="two-col">
             <div>
-              <label for="calc-steps">Tool steps / task</label>
+              <label for="calc-steps" data-i18n="labelSteps">Tool steps / task</label>
               <input id="calc-steps" type="number" min="1" max="100" step="1" value="8">
             </div>
             <div>
-              <label for="calc-step-add">Tokens added / step</label>
+              <label for="calc-step-add" data-i18n="labelStepAdd">Tokens added / step</label>
               <input id="calc-step-add" type="number" min="0" step="100" value="1200">
             </div>
           </div>
@@ -347,7 +364,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
         <div class="field">
           <div class="field-row">
-            <label for="calc-cache-pct">Prompt cache hit rate</label>
+            <label for="calc-cache-pct" data-i18n="labelCache">Prompt cache hit rate</label>
             <span class="hint tabular" id="cache-pct-label">0%</span>
           </div>
           <input id="calc-cache-pct" type="range" min="0" max="95" step="5" value="0" aria-label="Prompt cache hit percentage">
@@ -355,25 +372,32 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 
         <div class="field">
           <div class="field-row">
-            <label for="calc-sample-prompt">Optional: paste sample prompt</label>
+            <label for="calc-sample-prompt" data-i18n="labelSamplePrompt">Optional: paste sample prompt</label>
             <span id="prompt-token-estimate" class="hint">Paste text to auto-fill input tokens</span>
           </div>
           <textarea id="calc-sample-prompt" placeholder="Paste a system prompt or sample request to estimate token count..."></textarea>
+          <div class="prompt-tools">
+            <span class="hint">Counts English, code, and CJK tokens locally</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-sm" id="btn-trim-prompt" data-i18n="btnTrim">Trim Whitespace</button>
+              <button type="button" class="btn btn-sm" id="btn-clear-prompt" data-i18n="btnClear">Clear</button>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="panel">
         <div class="cost-grid">
           <div class="metric-box primary">
-            <div class="metric-label">Monthly cost</div>
+            <div class="metric-label" data-i18n="metricMonth">Monthly cost</div>
             <div class="metric-value" id="out-month">$0.00</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Annual cost</div>
+            <div class="metric-label" data-i18n="metricYear">Annual cost</div>
             <div class="metric-value" id="out-year">$0</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Daily cost</div>
+            <div class="metric-label" data-i18n="metricDay">Daily cost</div>
             <div class="metric-value" id="out-day">$0.00</div>
           </div>
           <div class="metric-box">
@@ -388,18 +412,22 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
           <span>Context: <strong id="out-ctx">${fmtCtx(defaultModel.contextLength)}</strong></span>
         </div>
 
+        <div class="token-volume-summary" id="token-volume-summary">
+          <span>Monthly token volume loading...</span>
+        </div>
+
         <div class="breakeven-box" id="breakeven-box">
           <div class="breakeven-row"><span>vs $20/mo Pro plan</span><strong>Calculating...</strong></div>
           <div class="breakeven-row"><span>vs $200/mo Max plan</span><strong>Calculating...</strong></div>
         </div>
 
         <div class="action-row">
-          <button type="button" class="btn btn-sm" id="btn-copy-link">Copy Share Link</button>
-          <button type="button" class="btn btn-sm" id="btn-copy-md">Copy Markdown</button>
-          <button type="button" class="btn btn-sm" id="btn-export-csv">Export CSV</button>
+          <button type="button" class="btn btn-sm" id="btn-copy-link" data-i18n="btnShare">Copy Share Link</button>
+          <button type="button" class="btn btn-sm" id="btn-copy-md" data-i18n="btnMd">Copy Markdown</button>
+          <button type="button" class="btn btn-sm" id="btn-export-csv" data-i18n="btnCsv">Export CSV</button>
         </div>
 
-        <h3 class="savings-heading">Switch &amp; Save Alternatives</h3>
+        <h3 class="savings-heading" data-i18n="savingsTitle">Switch &amp; Save Alternatives</h3>
         <div class="savings-list" id="savings-list">
           <div class="savings-item">
             <div>
@@ -410,23 +438,23 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
         </div>
 
         <div class="router-box">
-          <h3>Hybrid Model Router</h3>
-          <p>Split routine traffic to a budget model and reserve the flagship for hard prompts.</p>
+          <h3 data-i18n="routerTitle">Hybrid Model Router</h3>
+          <p data-i18n="routerDesc">Split routine traffic to a budget model and reserve the flagship for hard prompts.</p>
           <div class="field" style="margin-bottom:8px;">
-            <label for="router-budget-model">Budget fallback model</label>
+            <label for="router-budget-model" data-i18n="routerModel">Budget fallback model</label>
             <select id="router-budget-model"></select>
           </div>
           <div class="field" style="margin-bottom:0;">
             <div class="field-row">
-              <label for="router-pct">Traffic routed to budget model</label>
+              <label for="router-pct" data-i18n="routerPct">Traffic routed to budget model</label>
               <span class="hint tabular" id="router-pct-label">75%</span>
             </div>
             <input id="router-pct" type="range" min="0" max="95" step="5" value="75">
           </div>
           <div class="router-metrics">
-            <div class="router-metric"><span>Pure Primary</span><strong id="router-primary-cost">$0.00</strong></div>
-            <div class="router-metric"><span>Hybrid Split</span><strong id="router-hybrid-cost">$0.00</strong></div>
-            <div class="router-metric accent"><span>Monthly Saved</span><strong id="router-saved-cost">$0.00</strong></div>
+            <div class="router-metric"><span data-i18n="routerPrimary">Pure Primary</span><strong id="router-primary-cost">$0.00</strong></div>
+            <div class="router-metric"><span data-i18n="routerHybrid">Hybrid Split</span><strong id="router-hybrid-cost">$0.00</strong></div>
+            <div class="router-metric accent"><span data-i18n="routerSaved">Monthly Saved</span><strong id="router-saved-cost">$0.00</strong></div>
           </div>
         </div>
       </div>
@@ -437,8 +465,14 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
 <section class="section" id="compare-chart">
   <div class="container">
     <div class="section-head">
-      <h2>Cross-Provider Cost at This Exact Workload</h2>
-      <p>Click any bar to switch the active model</p>
+      <div>
+        <h2 data-i18n="chartTitle">Cross-Provider Cost at This Exact Workload</h2>
+        <p data-i18n="chartDesc">Click any bar to switch the active model</p>
+      </div>
+      <div class="scale-toggle" id="chart-scale-toggle" role="group" aria-label="Chart scale">
+        <button type="button" class="active" data-chart-scale="linear">Linear</button>
+        <button type="button" data-chart-scale="log">Log</button>
+      </div>
     </div>
     <div class="panel">
       <div class="chart-list" id="live-chart">
@@ -453,7 +487,7 @@ ${renderAdSlot(config)}
 <section class="section" id="comparisons">
   <div class="container">
     <div class="section-head">
-      <h2>Popular Head-to-Head Comparisons</h2>
+      <h2 data-i18n="compTitle">Popular Head-to-Head Comparisons</h2>
       <p>${comparisons.length} auto-generated pricing breakdowns</p>
     </div>
     <div class="link-grid">
@@ -473,7 +507,7 @@ ${renderAdSlot(config)}
 <section class="section" id="models">
   <div class="container">
     <div class="section-head">
-      <h2>Live LLM Pricing Directory</h2>
+      <h2 data-i18n="dirTitle">Live LLM Pricing Directory</h2>
       <p id="table-count">Showing ${initialRows.length} of ${data.totalModels} models</p>
     </div>
     <div class="filter-bar">
@@ -499,6 +533,7 @@ ${renderAdSlot(config)}
             <th class="num"><button type="button" data-sort="outputPer1M">Output / 1M</button></th>
             <th class="num hide-sm"><button type="button" data-sort="contextLength">Context</button></th>
             <th class="hide-sm">Tier</th>
+            <th class="num">Action</th>
           </tr>
         </thead>
         <tbody id="models-tbody">
@@ -511,6 +546,7 @@ ${renderAdSlot(config)}
             <td class="num">${fmtRate(m.outputPer1M)}</td>
             <td class="num hide-sm">${fmtCtx(m.contextLength)}</td>
             <td class="hide-sm"><span class="tier-tag tier-${esc(m.tier)}">${esc(m.tier)}</span></td>
+            <td class="num"><button type="button" class="btn btn-sm" data-table-calc="${esc(m.id)}">Calc</button></td>
           </tr>`
             )
             .join('\n')}
@@ -851,11 +887,34 @@ function buildToolkitPageHtml(config, basePath) {
         <p class="hint" style="margin-top:8px;">Delivered as an instant downloadable ZIP file.</p>
       </div>
 
-      <div class="panel">
-        <h2 style="margin-top:0;font-size:19px;">Sample Alert Output</h2>
-        <pre class="code-block">[AI API Budget Guard] Status: WARNING
+      <div class="panel" id="budget-sim">
+        <div class="field-row" style="margin-bottom:10px;">
+          <h2 style="margin:0;font-size:19px;">Interactive Alert Simulator</h2>
+          <span id="sim-status-badge" class="budget-sim-status warning">WARNING</span>
+        </div>
+        <div class="two-col field">
+          <div>
+            <label for="sim-daily-spend">Daily spend (USD)</label>
+            <input id="sim-daily-spend" type="number" min="0" step="0.5" value="4.35">
+          </div>
+          <div>
+            <label for="sim-daily-limit">Daily limit (USD)</label>
+            <input id="sim-daily-limit" type="number" min="1" step="1" value="5">
+          </div>
+        </div>
+        <div class="two-col field">
+          <div>
+            <label for="sim-month-spend">Monthly spend (USD)</label>
+            <input id="sim-month-spend" type="number" min="0" step="5" value="68.4">
+          </div>
+          <div>
+            <label for="sim-month-limit">Monthly limit (USD)</label>
+            <input id="sim-month-limit" type="number" min="5" step="5" value="100">
+          </div>
+        </div>
+        <pre class="code-block" id="sim-output">[AI API Budget Guard] Status: WARNING
 Source: OpenRouter API (/api/v1/auth/key)
-Daily:   $4.35 / $5.00 (87%)
+Daily:   $4.35 / $5.00 (87.0%)
 Monthly: $68.40 / $100.00 (68.4%)
 Alerts:
   - Daily spend $4.35 reached 87% of $5.00</pre>
