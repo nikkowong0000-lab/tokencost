@@ -41,21 +41,28 @@
     "name": "AI API Budget Guard Kit",
     "price": "$12",
     "subtitle": "One-time purchase. Zero-dependency scripts, CSV planner, and daily GitHub Actions alert workflow.",
-    "checkoutUrl": "https://gumroad.com/",
-    "status": "placeholder"
+    "checkoutUrl": "https://nikkowong.gumroad.com/l/budget-guard-kit",
+    "status": "live"
   },
   "boilerplate": {
     "enabled": true,
     "name": "Zero-Cost pSEO Auto-Site Boilerplate",
     "price": "$19",
-    "subtitle": "Clone, edit one JSON file, and launch a daily auto-updating directory & comparison site on GitHub Pages for $0/month.",
-    "checkoutUrl": "https://gumroad.com/",
-    "status": "placeholder"
+    "subtitle": "Build a directory from structured data with Node.js and GitHub Actions. Source also available in the public TokenCost repository.",
+    "checkoutUrl": "https://nikkowong.gumroad.com/l/pseo-pages-kit",
+    "status": "live"
   },
   "ads": {
     "enabled": false,
     "provider": "adsense",
     "clientId": "",
     "slotId": ""
+  },
+  "workflows": {
+    "name": "Developer Workflows",
+    "price": "$12",
+    "subtitle": "10 Markdown review checklists with AI prompts and 5 CSV trackers for API costs, RAG evaluation and experiments. Includes English examples and import instructions.",
+    "checkoutUrl": "https://nikkowong.gumroad.com/l/developer-workflows-kit",
+    "status": "live"
   }
 }

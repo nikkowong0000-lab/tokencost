@@ -985,6 +985,16 @@ Alerts:
   </section>`
       : ''
   }
+  ${config.workflows?.status === 'live' ? `
+  <section class="section">
+    <div class="toolkit-banner">
+      <div>
+        <h2>${esc(config.workflows.name)}</h2>
+        <p>${esc(config.workflows.subtitle)}</p>
+      </div>
+      <a class="btn btn-primary" href="${esc(config.workflows.checkoutUrl)}" target="_blank" rel="noopener">Get 15 templates — ${esc(config.workflows.price)}</a>
+    </div>
+  </section>` : ''}
 </div>
 ${renderAffiliates(config)}
 `;
