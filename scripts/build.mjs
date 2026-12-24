@@ -128,7 +128,7 @@ function renderFooter(config, basePath, updatedAt, totalModels) {
     <div class="footer-links">
       <a href="${basePath}/">Home</a>
       <a href="${basePath}/toolkit/">${esc(config.toolkit.name)}</a>
-      <a href="${basePath}/sitemap.xml">Sitemap</a>
+      <a href="${basePath}/trimmer/">Prompt Trimmer</a> <a href="${basePath}/sitemap.xml">Sitemap</a>
       <a href="${esc(config.repoUrl)}" rel="noopener">GitHub</a>
     </div>
   </div>
@@ -379,7 +379,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
           <div class="prompt-tools">
             <span class="hint">Counts English, code, and CJK tokens locally</span>
             <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-sm" id="btn-trim-prompt" data-i18n="btnTrim">Trim Whitespace</button>
+              <a href="${basePath}/trimmer/">Prompt Trimmer</a> <button type="button" class="btn btn-sm" id="btn-trim-prompt" data-i18n="btnTrim">Trim Whitespace</button>
               <button type="button" class="btn btn-sm" id="btn-clear-prompt" data-i18n="btnClear">Clear</button>
             </div>
           </div>
@@ -869,7 +869,7 @@ function buildToolkitPageHtml(config, basePath) {
   <div class="breadcrumb"><a href="${basePath}/">Home</a> / Digital Kits</div>
   <section class="hero" style="padding-top:12px;">
     <h1>${esc(config.toolkit.name)}</h1>
-    <p class="hero-sub">Stop waking up to surprise LLM API invoices. A zero-dependency Node.js spend monitor, GitHub Actions daily alert workflow, and multi-model cost planner.</p>
+    <p class="hero-sub">Check spend on a schedule. Alerts do not stop requests. A zero-dependency Node.js spend monitor, GitHub Actions daily alert workflow, and multi-model cost planner.</p>
     <p class="meta-line">One-time purchase · ${esc(config.toolkit.price)} USD · No subscription required</p>
   </section>
 
@@ -883,8 +883,7 @@ function buildToolkitPageHtml(config, basePath) {
           <li><strong>cost-planner-template.csv</strong> — Google Sheets / Excel template with pre-built formulas for multi-model monthly spend projections.</li>
           <li><strong>README.md</strong> — 5-minute setup guide with Slack and Discord webhook examples.</li>
         </ul>
-        <a class="btn btn-primary" href="${esc(checkoutUrl)}" target="_blank" rel="noopener">Get the Kit — ${esc(config.toolkit.price)}</a>
-        <p class="hint" style="margin-top:8px;">Delivered as an instant downloadable ZIP file.</p>
+        ${config.toolkit.status === 'live' ? `<a class="btn btn-primary" href="${esc(checkoutUrl)}" target="_blank" rel="noopener">Get the Kit — ${esc(config.toolkit.price)}</a>` : '<a class="btn btn-primary" href="#budget-sim">Preview alerts · sales opening soon</a>'}
       </div>
 
       <div class="panel" id="budget-sim">
@@ -932,7 +931,7 @@ Alerts:
         <p>${esc(bp.subtitle)}</p>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a class="btn btn-primary" href="${esc(bp.checkoutUrl || 'https://gumroad.com/')}" target="_blank" rel="noopener">Get Boilerplate — ${esc(bp.price)}</a>
+        ${bp.status === 'live' ? `<a class="btn btn-primary" href="${esc(bp.checkoutUrl || 'https://gumroad.com/')}" target="_blank" rel="noopener">Get Boilerplate — ${esc(bp.price)}</a>` : 'Sales opening soon'}
       </div>
     </div>
   </section>`
@@ -999,6 +998,10 @@ async function main() {
   await writeFileEnsured(path.join(DIST, 'index.html'), buildHomeHtml(config, basePath, data, featuredModels, comparisons));
   await writeFileEnsured(path.join(DIST, 'toolkit', 'index.html'), buildToolkitPageHtml(config, basePath));
 
+  const rates = featuredModels.filter(m => m.inputPer1M > 0).slice(0, 10).map(m =>
+    '<p>' + esc(m.displayName) + ' · $' + m.inputPer1M + '/M → <b data-rate="' + m.inputPer1M + '"></b></p>').join('');
+  const trimmer = await fs.readFile(path.join(ROOT, 'src/trimmer.html'), 'utf8');
+  await writeFileEnsured(path.join(DIST, 'trimmer/index.html'), trimmer.replace('<style>', `<link rel="stylesheet" href="${basePath}/assets/styles.css"><style>`).replace('RATES_HERE', () => rates));
   for (const model of featuredModels) {
     await writeFileEnsured(
       path.join(DIST, 'models', model.slug, 'index.html'),
@@ -1016,6 +1019,7 @@ async function main() {
   const urls = [
     '/',
     '/toolkit/',
+    '/trimmer/',
     ...featuredModels.map((m) => `/models/${m.slug}/`),
     ...comparisons.map((c) => `/compare/${c.slug}/`),
   ];
@@ -1038,7 +1042,7 @@ ${urls
   await fs.writeFile(path.join(DIST, 'robots.txt'), robots, 'utf8');
 
   console.log(
-    `Built dist/: 1 home, 1 toolkit, ${featuredModels.length} model pages, ${comparisons.length} compare pages, ${urls.length} sitemap URLs.`
+    `Built dist/: 1 home, 1 trimmer, 1 toolkit, ${featuredModels.length} model pages, ${comparisons.length} compare pages, ${urls.length} sitemap URLs.`
   );
 }
 

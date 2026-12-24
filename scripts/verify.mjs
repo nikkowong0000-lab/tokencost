@@ -46,6 +46,7 @@ async function main() {
     'index.html',
     'toolkit/index.html',
     'sitemap.xml',
+    'trimmer/index.html',
     'robots.txt',
     '.nojekyll',
     'assets/styles.css',
