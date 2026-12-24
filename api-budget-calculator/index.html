@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI API Budget Calculator | Monthly Spend Forecast &amp; Daily Limit</title>
+  <meta name="description" content="Paste CSV costs to forecast monthly API spending, find your biggest project and calculate a daily budget. Free local calculator with JSON export.">
+  <link rel="canonical" href="https://nikkowong0000-lab.github.io/tokencost/api-budget-calculator/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI API Budget Calculator | Monthly Spend Forecast &amp; Daily Limit">
+  <meta property="og:description" content="Paste CSV costs to forecast monthly API spending, find your biggest project and calculate a daily budget. Free local calculator with JSON export.">
+  <meta property="og:url" content="https://nikkowong0000-lab.github.io/tokencost/api-budget-calculator/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="AI API Budget Calculator | Monthly Spend Forecast &amp; Daily Limit">
+  <meta name="twitter:description" content="Paste CSV costs to forecast monthly API spending, find your biggest project and calculate a daily budget. Free local calculator with JSON export.">
+  <script>(function(){try{var s=localStorage.getItem('tokencost-theme');var t=s||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="/tokencost/assets/styles.css?v=3d9cb170">
+  
+  
+</head>
+<body>
+  <header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/tokencost/">
+      <span class="brand-mark" aria-hidden="true">$</span>
+      <span>TokenCost</span>
+    </a>
+    <nav class="nav-links" id="site-nav" aria-label="Primary">
+      <a href="/tokencost/#calculator" data-i18n="navCalc">Calculator</a>
+      <a href="/tokencost/#compare-chart" data-i18n="navChart">Chart</a>
+      <a href="/tokencost/#models" data-i18n="navPricing">Pricing</a>
+      <a href="/tokencost/#comparisons" data-i18n="navCompare">Comparisons</a>
+      <a href="/tokencost/toolkit/" data-i18n="navToolkit">Budget Kit</a>
+    </nav>
+    <div class="header-controls">
+      <select id="currency-select" class="currency-select" aria-label="Currency">
+        <option value="USD">USD</option>
+        <option value="TWD">TWD</option>
+        <option value="EUR">EUR</option>
+        <option value="JPY">JPY</option>
+      </select>
+      <button type="button" id="lang-toggle" class="theme-toggle" aria-label="Toggle language">繁中</button>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" data-i18n="navMenu">Menu</button>
+    </div>
+  </div>
+</header>
+  <main>
+    <div class="container spend">
+<style>
+.spend{max-width:970px;padding-block:34px 68px;line-height:1.6}
+.spend h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.045em;line-height:1.05;margin:22px 0 12px}
+.spend h2{font-size:23px;letter-spacing:-.025em;margin:0 0 10px}
+.spend p{max-width:74ch;margin:8px 0 18px}
+.spend section{padding:22px 0}
+.spend .ledger{background:#102b32;color:#f4fffc;border-radius:16px;padding:clamp(14px,3vw,30px);margin:24px 0}
+.ledger label{display:block;font-size:14px;color:#d6eee8}
+.ledger input,.ledger textarea{display:block;width:100%;padding:10px;background:#203f46;color:#fff;border:1px solid #54777a;border-radius:7px;font:inherit;margin-top:5px;box-sizing:border-box}
+.ledger textarea{font:14px/1.6 monospace;min-height:140px;resize:vertical}
+.spend .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px;margin:14px 0}
+.ledger b{font:600 24px/1.5 system-ui;display:block;color:#80ecd0;overflow-wrap:anywhere}
+.ledger button,.spend .buy{display:inline-block;background:#8be4c6;color:#102b32;padding:10px 15px;border-radius:8px;border:0;cursor:pointer;font:600 15px system-ui;text-decoration:none}
+.ledger button:disabled{opacity:.45}
+.spend .buy{background:#06715c;color:white}
+.ledger pre{white-space:pre-wrap;overflow-wrap:anywhere;background:transparent;color:white;padding:0}
+.spend details{border-top:1px solid #83999966;padding:14px 0}
+.spend summary{cursor:pointer;font-weight:650}
+</style>
+<a href="/tokencost/">← TokenCost API pricing</a>
+<h1>AI API budget calculator</h1>
+<p>Will your API budget last until payday? Paste this month’s costs to see which project spent the most and how much you can spend each day through month-end.</p>
+<section class="ledger">
+<div class="row">
+<label>Review date (UTC)<input type="date" id="review" value="2024-02-15"></label>
+<label>Monthly budget (USD)<input id="cap" type="number" step="any" min="0.01" value="100"></label>
+<label>Daily alert (USD)<input id="threshold" type="number" step="any" min="0.01" value="5"></label>
+</div>
+<label>Daily costs · one row per charge or project total<textarea id="usage" spellcheck="false" autocomplete="off">date,project,cost_usd
+2024-02-01,Search,52
+2024-02-12,Support,12
+2024-02-15,Search,4.35</textarea></label>
+<p>Use simple CSV with the header above. Calculations stay in this tab. Leave out keys and prompts.</p>
+<output aria-live="polite" id="out"></output>
+<pre id="split"></pre>
+<div class="row"><button id="fresh">Start this month</button><button id="example">Load example</button><button id="report">Download report</button></div>
+</section>
+<h2>Want a daily check while you sleep?</h2>
+<p>Budget Guard 2.0 checks OpenRouter key totals or local logs on a schedule. Get the offline dashboard, Node.js monitor, Slack and Discord alerts, GitHub Actions workflow and setup examples. Alerts tell you when you cross a threshold. Your provider controls billing.</p>
+<a class="buy" href="https://nikkowong.gumroad.com/l/budget-guard-kit?utm_source=tokencost&amp;utm_medium=referral&amp;utm_campaign=spend_review">Get Budget Guard · US$12 once</a>
+<section><h2>How much can I spend tomorrow?</h2>
+<p>In this example, Search used $56.35 and Support used $12. On February 15, 2024, you have $31.65 left for 14 days. Round down to $2.26 per day to stay within $100. Start by checking Search retries or reducing its output limit.</p>
+<p>Projection = spend so far ÷ elapsed days × days in the month. The calculator treats today as complete and missing days as zero. Include every charge through the review date. A one-off batch early in the month can inflate the projection.</p>
+<details><summary>How can I track OpenRouter spend by project?</summary><p>Record each request once with the UTC date, project and USD cost. Sum charges per project before pasting if you have a large log. Key totals cover every project that shares the same key. Adding those totals to the same log would double-count charges.</p></details>
+<details><summary>Why does a warning appear at $4.35?</summary><p>The example uses 87% of a $5 daily allowance. The warning starts at 80% of either limit. Change the daily limit to $4 to see a critical alert. A projection alone never triggers a critical alert.</p></details>
+<details><summary>How do I estimate the cost of my next run?</summary><p>Use the <a href="/tokencost/">model pricing calculator</a> to estimate input and output spend. Try <a href="/tokencost/trimmer/">shortening a repeated prompt</a> and compare the difference over a month.</p></details></section>
+<a href="/tokencost/toolkit/">Try the alert simulator and see the full kit →</a>
+<script src="/tokencost/assets/spend.js" defer></script>
+</div>
+  </main>
+  <footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <strong>TokenCost</strong> · Live rates for 480 AI models · Updated 2026-12-24
+    </div>
+    <div class="footer-links">
+      <a href="/tokencost/">Home</a>
+      <a href="/tokencost/toolkit/">AI API Budget Guard Kit</a>
+      <a href="/tokencost/trimmer/">Prompt Trimmer</a> <a href="/tokencost/api-budget-calculator/">API budget calculator</a> <a href="/tokencost/sitemap.xml">Sitemap</a>
+      <a href="https://github.com/nikkowong0000-lab/tokencost" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+  <script>window.__TOKENCOST__ = {"basePath":"/tokencost","defaultModelId":"","updatedAt":"2026-12-24","primaryAffiliate":{"name":"OpenRouter","url":"https://openrouter.ai/"},"toolkit":{"name":"AI API Budget Guard Kit","price":"$12","url":"https://nikkowong.gumroad.com/l/budget-guard-kit","live":true}};</script>
+  <script src="/tokencost/assets/app.js?v=47f61726" defer></script>
+</body>
+</html>
