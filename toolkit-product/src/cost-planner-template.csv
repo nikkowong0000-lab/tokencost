@@ -1,0 +1,6 @@
+Model,Provider,Input USD / 1M,Output USD / 1M,Avg Input Tokens / Req,Avg Output Tokens / Req,Requests / Day,Daily Cost USD,Monthly Cost USD,Annual Cost USD,Notes
+Example Flagship,OpenAI,2.50,10.00,1500,500,1000,"=(((C2/1000000)*E2)+((D2/1000000)*F2))*G2","=H2*30","=H2*365",Replace rates with live numbers from TokenCost
+Example Balanced,Anthropic,3.00,15.00,1500,500,1000,"=(((C3/1000000)*E3)+((D3/1000000)*F3))*G3","=H3*30","=H3*365",Good baseline for coding agents
+Example Budget,Google,0.10,0.40,1500,500,1000,"=(((C4/1000000)*E4)+((D4/1000000)*F4))*G4","=H4*30","=H4*365",Ideal for classification and routing
+Example Open-Weight,DeepSeek,0.28,0.42,1500,500,1000,"=(((C5/1000000)*E5)+((D5/1000000)*F5))*G5","=H5*30","=H5*365",Low-cost high-volume summarization
+Total Monthly Portfolio,,,,,,,,"=SUM(I2:I5)","=SUM(J2:J5)",Target monthly ceiling: $100

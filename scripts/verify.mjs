@@ -1,0 +1,107 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+
+const execFileAsync = promisify(execFile);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const DIST = path.join(ROOT, 'dist');
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(`VERIFY FAIL: ${msg}`);
+}
+
+async function listHtmlFiles(dir) {
+  const out = [];
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...(await listHtmlFiles(full)));
+    } else if (entry.name.endsWith('.html')) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+async function main() {
+  const config = JSON.parse(await fs.readFile(path.join(ROOT, 'config', 'monetization.json'), 'utf8'));
+  const basePath = new URL(config.baseUrl).pathname.replace(/\/+$/, '');
+
+  // 1. Validate data/models.json
+  const modelsData = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'models.json'), 'utf8'));
+  assert(Array.isArray(modelsData.models), 'data/models.json missing models array');
+  assert(modelsData.models.length >= 100, `expected >= 100 models, got ${modelsData.models.length}`);
+  for (const m of modelsData.models) {
+    assert(Number.isFinite(m.inputPer1M) && m.inputPer1M >= 0, `invalid inputPer1M for ${m.id}`);
+    assert(Number.isFinite(m.outputPer1M) && m.outputPer1M >= 0, `invalid outputPer1M for ${m.id}`);
+    assert(typeof m.slug === 'string' && m.slug.length > 0, `invalid slug for ${m.id}`);
+  }
+
+  // 2. Validate required dist artifacts
+  const required = [
+    'index.html',
+    'toolkit/index.html',
+    'sitemap.xml',
+    'robots.txt',
+    '.nojekyll',
+    'assets/styles.css',
+    'assets/app.js',
+    'data/models.json',
+  ];
+  for (const rel of required) {
+    const stat = await fs.stat(path.join(DIST, rel));
+    assert(stat.isFile(), `missing dist/${rel}`);
+    if (rel !== '.nojekyll') {
+      assert(stat.size > 0, `empty dist/${rel}`);
+    }
+  }
+
+  // 3. Validate page counts
+  const modelDirs = (await fs.readdir(path.join(DIST, 'models'), { withFileTypes: true })).filter((d) => d.isDirectory());
+  const compareDirs = (await fs.readdir(path.join(DIST, 'compare'), { withFileTypes: true })).filter((d) => d.isDirectory());
+  assert(modelDirs.length >= 40, `expected >= 40 model pages, got ${modelDirs.length}`);
+  assert(compareDirs.length >= 80, `expected >= 80 comparison pages, got ${compareDirs.length}`);
+
+  // 4. Inspect HTML files for bad values and basePath asset links
+  const htmlFiles = await listHtmlFiles(DIST);
+  const badPatterns = [
+    { re: />\s*undefined\s*</, label: 'literal undefined text' },
+    { re: />\s*NaN\s*</, label: 'literal NaN text' },
+    { re: /href="null"/, label: 'href="null"' },
+    { re: /href="undefined"/, label: 'href="undefined"' },
+  ];
+
+  for (const file of htmlFiles) {
+    const html = await fs.readFile(file, 'utf8');
+    const rel = path.relative(DIST, file);
+    for (const pat of badPatterns) {
+      assert(!pat.re.test(html), `${rel} contains ${pat.label}`);
+    }
+    if (basePath) {
+      assert(
+        html.includes(`href="${basePath}/assets/styles.css"`),
+        `${rel} missing basePath stylesheet link (${basePath}/assets/styles.css)`
+      );
+    }
+  }
+
+  // 5. Dry-run toolkit budget guard script
+  const { stdout } = await execFileAsync(process.execPath, [
+    path.join(ROOT, 'toolkit-product', 'src', 'budget-guard.mjs'),
+    '--dry-run',
+  ]);
+  assert(stdout.includes('[AI API Budget Guard]'), 'budget-guard.mjs dry-run output unexpected');
+
+  console.log(
+    `VERIFY OK: ${modelsData.models.length} models, ${modelDirs.length} model pages, ${compareDirs.length} compare pages, ${htmlFiles.length} HTML files, budget-guard dry-run passed.`
+  );
+}
+
+main().catch((err) => {
+  console.error(err.message || err);
+  process.exit(1);
+});

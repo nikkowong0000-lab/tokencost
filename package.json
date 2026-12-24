@@ -1,0 +1,17 @@
+{
+  "name": "tokencost",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Automated AI API cost calculator and live model comparator built for GitHub Pages.",
+  "scripts": {
+    "fetch": "node scripts/fetch-prices.mjs",
+    "build": "node scripts/build.mjs",
+    "build:toolkit": "node scripts/build-toolkit.mjs",
+    "verify": "node scripts/verify.mjs",
+    "all": "node scripts/fetch-prices.mjs && node scripts/build.mjs && node scripts/build-toolkit.mjs && node scripts/verify.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

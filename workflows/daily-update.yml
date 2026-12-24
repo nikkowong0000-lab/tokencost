@@ -1,0 +1,66 @@
+name: Update AI Pricing & Deploy GitHub Pages
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch latest model pricing
+        run: node scripts/fetch-prices.mjs
+
+      - name: Build static site and SEO pages
+        run: node scripts/build.mjs
+
+      - name: Verify generated site
+        run: node scripts/verify.mjs
+
+      - name: Commit updated pricing snapshot if changed
+        run: |
+          if [ -n "$(git status --porcelain data/models.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/models.json
+            git commit -m "chore(data): daily AI pricing update [skip ci]"
+            git push
+          else
+            echo "No pricing changes detected."
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

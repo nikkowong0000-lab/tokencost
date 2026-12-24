@@ -1,0 +1,53 @@
+{
+  "siteName": "TokenCost",
+  "tagline": "Calculate AI API spend in seconds and switch to cheaper models with live daily pricing.",
+  "baseUrl": "https://nikkowong0000-lab.github.io/tokencost",
+  "repoUrl": "https://github.com/nikkowong0000-lab/tokencost",
+  "contactEmail": "",
+  "affiliates": [
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "badge": "Unified API",
+      "tagline": "Access 300+ models from one API key with zero markup routing and instant fallback.",
+      "cta": "Explore OpenRouter",
+      "url": "https://openrouter.ai/",
+      "enabled": true,
+      "placeholder": true
+    },
+    {
+      "id": "runpod",
+      "name": "RunPod",
+      "badge": "GPU Cloud",
+      "tagline": "Self-host open-weight models on serverless GPUs when token volume outgrows API billing.",
+      "cta": "Compare GPU Pricing",
+      "url": "https://www.runpod.io/",
+      "enabled": true,
+      "placeholder": true
+    },
+    {
+      "id": "digitalocean",
+      "name": "DigitalOcean",
+      "badge": "Hosting",
+      "tagline": "Deploy AI wrappers, proxies, and budget-guard cron jobs on predictable cloud droplets.",
+      "cta": "View Cloud Plans",
+      "url": "https://www.digitalocean.com/",
+      "enabled": true,
+      "placeholder": true
+    }
+  ],
+  "toolkit": {
+    "enabled": true,
+    "name": "AI API Budget Guard Kit",
+    "price": "$12",
+    "subtitle": "One-time purchase. Zero-dependency scripts, CSV planner, and daily GitHub Actions alert workflow.",
+    "checkoutUrl": "https://gumroad.com/",
+    "status": "placeholder"
+  },
+  "ads": {
+    "enabled": false,
+    "provider": "adsense",
+    "clientId": "",
+    "slotId": ""
+  }
+}
