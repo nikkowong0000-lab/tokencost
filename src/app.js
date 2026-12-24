@@ -1686,10 +1686,11 @@
       if (ds > dl + 1e-6) {
         elevate('CRITICAL');
         const over = ds - dl;
+        const overStr = fmtMoney(over, currentCurrency === 'USD' || currentCurrency === 'EUR' ? 2 : 0);
         findings.push(
           currentLang === 'zh'
-            ? `今日花費已超支 ${fmtMoney(over)}（花費 ${fmtMoney(ds)} / 上限 ${fmtMoney(dl)}）`
-            : `Daily spend ${fmtMoney(ds)} exceeded limit ${fmtMoney(dl)} by ${fmtMoney(over)}`
+            ? `今日花費已超支 ${overStr}（花費 ${fmtMoney(ds)} / 上限 ${fmtMoney(dl)}）`
+            : `Daily spend ${fmtMoney(ds)} exceeded limit ${fmtMoney(dl)} by ${overStr}`
         );
       } else if (Math.abs(ds - dl) <= 1e-6) {
         elevate('AT_LIMIT');
@@ -1710,10 +1711,11 @@
       if (ms > ml + 1e-6) {
         elevate('CRITICAL');
         const over = ms - ml;
+        const overStr = fmtMoney(over, currentCurrency === 'USD' || currentCurrency === 'EUR' ? 2 : 0);
         findings.push(
           currentLang === 'zh'
-            ? `本月花費已超支 ${fmtMoney(over)}（花費 ${fmtMoney(ms)} / 上限 ${fmtMoney(ml)}）`
-            : `Monthly spend ${fmtMoney(ms)} exceeded limit ${fmtMoney(ml)} by ${fmtMoney(over)}`
+            ? `本月花費已超支 ${overStr}（花費 ${fmtMoney(ms)} / 上限 ${fmtMoney(ml)}）`
+            : `Monthly spend ${fmtMoney(ms)} exceeded limit ${fmtMoney(ml)} by ${overStr}`
         );
       } else if (Math.abs(ms - ml) <= 1e-6) {
         elevate('AT_LIMIT');
