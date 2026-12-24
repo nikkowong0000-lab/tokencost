@@ -103,6 +103,10 @@ async function main() {
     'id="nav-toggle"',
     'id="mobile-sticky-bar"',
     'id="router-saved-label"',
+    'id="capacity-warning"',
+    'id="cache-info"',
+    'id="btn-breakdown"',
+    'id="breakdown-panel"',
   ];
   for (const hook of homeHooks) {
     assert(homeHtml.includes(hook), `dist/index.html missing ${hook}`);

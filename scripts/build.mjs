@@ -236,7 +236,7 @@ function wrapPage({ config, basePath, title, description, canonicalPath, jsonLd,
     ${bodyHtml}
   </main>
   ${renderFooter(config, basePath, config._updatedAt, config._totalModels)}
-  <script>window.__TOKENCOST__ = ${JSON.stringify({ basePath, defaultModelId })};</script>
+  <script>window.__TOKENCOST__ = ${JSON.stringify({ basePath, defaultModelId, updatedAt: config._updatedAt })};</script>
   <script src="${basePath}/assets/app.js" defer></script>
 </body>
 </html>
@@ -264,6 +264,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
     <h1 data-i18n="heroTitle">AI API Cost Workbench</h1>
     <p class="hero-sub" data-i18n="heroSub">Model single calls, multi-turn chats, and agent loops across ${data.totalModels} LLMs — then test hybrid routing and break-even against flat subscriptions.</p>
     <p class="meta-line">Synced ${esc(data.updatedAt)} from OpenRouter public catalog · ${data.providers.length} providers · Press <code>/</code> to search models</p>
+    <p class="fx-note" id="fx-note" hidden></p>
   </div>
 </section>
 
@@ -369,6 +370,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
             <span class="hint tabular" id="cache-pct-label">0%</span>
           </div>
           <input id="calc-cache-pct" type="range" min="0" max="95" step="5" value="0" aria-label="Prompt cache hit percentage">
+          <div class="cache-info" id="cache-info"></div>
         </div>
 
         <div class="field">
@@ -388,13 +390,14 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
       </div>
 
       <div class="panel">
+        <div class="capacity-warning" id="capacity-warning" role="alert" hidden></div>
         <div class="cost-grid">
           <div class="metric-box primary">
-            <div class="metric-label" data-i18n="metricMonth">Monthly cost</div>
+            <div class="metric-label" data-i18n="metricMonth">Monthly cost (30d)</div>
             <div class="metric-value" id="out-month">$0.00</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label" data-i18n="metricYear">Annual cost</div>
+            <div class="metric-label" data-i18n="metricYear">Annual cost (365d)</div>
             <div class="metric-value" id="out-year">$0</div>
           </div>
           <div class="metric-box">
@@ -423,10 +426,13 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
         </div>
 
         <div class="action-row">
+          <button type="button" class="btn btn-sm" id="btn-breakdown" aria-expanded="false" aria-controls="breakdown-panel" data-i18n="btnBreakdown">View breakdown</button>
           <button type="button" class="btn btn-sm" id="btn-copy-link" data-i18n="btnShare">Copy Share Link</button>
           <button type="button" class="btn btn-sm" id="btn-copy-md" data-i18n="btnMd">Copy Markdown</button>
           <button type="button" class="btn btn-sm" id="btn-export-csv" data-i18n="btnCsv">Export CSV</button>
         </div>
+
+        <div class="breakdown-panel" id="breakdown-panel" hidden></div>
 
         <h3 class="savings-heading" data-i18n="savingsTitle">Switch &amp; Save Alternatives</h3>
         <div class="savings-list" id="savings-list">
@@ -497,7 +503,7 @@ ${renderAdSlot(config)}
         .map(
           (c) => `<a class="link-tile" href="${basePath}/compare/${c.slug}/">
         <strong>${esc(c.a.displayName)} vs ${esc(c.b.displayName)}</strong>
-        <span>${fmtRate(c.a.blendedPer1M)} vs ${fmtRate(c.b.blendedPer1M)} blended 3:1 / 1M</span>
+        <span data-blended-a="${c.a.blendedPer1M}" data-blended-b="${c.b.blendedPer1M}">${fmtRate(c.a.blendedPer1M)} vs ${fmtRate(c.b.blendedPer1M)} blended 3:1 / 1M</span>
       </a>`
         )
         .join('\n')}

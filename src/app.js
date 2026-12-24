@@ -47,8 +47,10 @@
       labelSamplePrompt: 'Optional: paste sample prompt',
       btnTrim: 'Trim Whitespace',
       btnClear: 'Clear',
-      metricMonth: 'Monthly cost',
-      metricYear: 'Annual cost',
+      btnBreakdown: 'View breakdown',
+      btnHideBreakdown: 'Hide breakdown',
+      metricMonth: 'Monthly cost (30d)',
+      metricYear: 'Annual cost (365d)',
       metricDay: 'Daily cost',
       unitSingle: 'Per request',
       unitChat: 'Per chat',
@@ -126,8 +128,10 @@
       labelSamplePrompt: '選填：貼上範例提示詞',
       btnTrim: '清除多餘空白',
       btnClear: '清空',
-      metricMonth: '預估月費',
-      metricYear: '預估年費',
+      btnBreakdown: '查看計算明細',
+      btnHideBreakdown: '收合計算明細',
+      metricMonth: '預估月費（30 天）',
+      metricYear: '預估年費（365 天）',
       metricDay: '預估日費',
       unitSingle: '單次費用',
       unitChat: '單段對話',
@@ -308,32 +312,40 @@
     const stepAdd = Math.max(0, Number(state.stepAdd) || 0);
     const cacheRatio = Math.min(0.95, Math.max(0, (Number(state.cachePct) || 0) / 100));
 
-    let freshInPerUnit = inTok;
-    let cachedInPerUnit = 0;
-    let outPerUnit = outTok;
-
+    const stepRows = [];
     if (state.mode === 'chat') {
-      const totalIn = turns * inTok + (turns * (turns - 1) * 0.5) * (inTok + outTok);
-      const repeatableIn = Math.max(0, totalIn - inTok);
-      cachedInPerUnit = repeatableIn * cacheRatio;
-      freshInPerUnit = totalIn - cachedInPerUnit;
-      outPerUnit = turns * outTok;
+      for (let k = 1; k <= turns; k++) {
+        const totalIn = inTok + (k - 1) * (inTok + outTok);
+        const repeatable = Math.max(0, totalIn - inTok);
+        const cachedIn = repeatable * cacheRatio;
+        stepRows.push({ step: k, totalIn, freshIn: totalIn - cachedIn, cachedIn, out: outTok });
+      }
     } else if (state.mode === 'agent') {
-      const totalIn = steps * inTok + (steps * (steps - 1) * 0.5) * (stepAdd + outTok);
-      const repeatableIn = Math.max(0, totalIn - inTok);
-      cachedInPerUnit = repeatableIn * cacheRatio;
-      freshInPerUnit = totalIn - cachedInPerUnit;
-      outPerUnit = steps * outTok;
+      for (let k = 1; k <= steps; k++) {
+        const totalIn = inTok + (k - 1) * (stepAdd + outTok);
+        const repeatable = Math.max(0, totalIn - inTok);
+        const cachedIn = repeatable * cacheRatio;
+        stepRows.push({ step: k, totalIn, freshIn: totalIn - cachedIn, cachedIn, out: outTok });
+      }
     } else {
-      cachedInPerUnit = inTok * cacheRatio;
-      freshInPerUnit = inTok - cachedInPerUnit;
-      outPerUnit = outTok;
+      const cachedIn = inTok * cacheRatio;
+      stepRows.push({ step: 1, totalIn: inTok, freshIn: inTok - cachedIn, cachedIn, out: outTok });
     }
+
+    const freshInPerUnit = stepRows.reduce((sum, r) => sum + r.freshIn, 0);
+    const cachedInPerUnit = stepRows.reduce((sum, r) => sum + r.cachedIn, 0);
+    const outPerUnit = stepRows.reduce((sum, r) => sum + r.out, 0);
+    const totalInPerUnit = freshInPerUnit + cachedInPerUnit;
+    const peakInput = stepRows.reduce((mx, r) => Math.max(mx, r.totalIn), 0);
 
     return {
       freshInPerUnit,
       cachedInPerUnit,
       outPerUnit,
+      totalInPerUnit,
+      peakInput,
+      actualCachedPct: totalInPerUnit > 0 ? (cachedInPerUnit / totalInPerUnit) * 100 : 0,
+      stepRows,
       reqs,
       monthlyFreshIn: freshInPerUnit * reqs * 30,
       monthlyCachedIn: cachedInPerUnit * reqs * 30,
@@ -342,25 +354,49 @@
   }
 
   function calcCostForModel(model, tokens) {
-    const cacheRate =
-      model.cacheReadPer1M !== null && model.cacheReadPer1M !== undefined
-        ? model.cacheReadPer1M
-        : model.inputPer1M;
-    const perUnit =
-      (tokens.freshInPerUnit / 1e6) * model.inputPer1M +
-      (tokens.cachedInPerUnit / 1e6) * cacheRate +
-      (tokens.outPerUnit / 1e6) * model.outputPer1M;
-    const noCachePerUnit =
-      ((tokens.freshInPerUnit + tokens.cachedInPerUnit) / 1e6) * model.inputPer1M +
-      (tokens.outPerUnit / 1e6) * model.outputPer1M;
+    const hasCacheRate = model.cacheReadPer1M !== null && model.cacheReadPer1M !== undefined;
+    const cacheRate = hasCacheRate ? model.cacheReadPer1M : model.inputPer1M;
+    const freshInCostPerUnit = (tokens.freshInPerUnit / 1e6) * model.inputPer1M;
+    const cachedInCostPerUnit = (tokens.cachedInPerUnit / 1e6) * cacheRate;
+    const outCostPerUnit = (tokens.outPerUnit / 1e6) * model.outputPer1M;
+    const perUnit = freshInCostPerUnit + cachedInCostPerUnit + outCostPerUnit;
+    const noCachePerUnit = (tokens.totalInPerUnit / 1e6) * model.inputPer1M + outCostPerUnit;
     const daily = perUnit * tokens.reqs;
     return {
+      cacheRate,
+      hasSeparateCacheRate: hasCacheRate && model.cacheReadPer1M < model.inputPer1M,
+      freshInCostMonthly: freshInCostPerUnit * tokens.reqs * 30,
+      cachedInCostMonthly: cachedInCostPerUnit * tokens.reqs * 30,
+      outCostMonthly: outCostPerUnit * tokens.reqs * 30,
       perUnit,
       daily,
       monthly: daily * 30,
       annual: daily * 365,
       cacheSavedMonthly: Math.max(0, (noCachePerUnit - perUnit) * tokens.reqs * 30),
     };
+  }
+
+  function renderComparisonTileCurrencies() {
+    document.querySelectorAll('[data-blended-a][data-blended-b]').forEach((el) => {
+      const a = Number(el.getAttribute('data-blended-a'));
+      const b = Number(el.getAttribute('data-blended-b'));
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return;
+      el.textContent = `${fmtRate(a)} vs ${fmtRate(b)} ${currentLang === 'zh' ? '混合 3:1 / 1M' : 'blended 3:1 / 1M'}`;
+    });
+    const fxNote = document.getElementById('fx-note');
+    if (fxNote) {
+      if (currentCurrency === 'USD') {
+        fxNote.hidden = true;
+      } else {
+        const cur = CURRENCIES[currentCurrency];
+        const dateStr = cfg.updatedAt || '';
+        fxNote.hidden = false;
+        fxNote.textContent =
+          currentLang === 'zh'
+            ? `換算參考匯率：1 USD = ${cur.rate} ${currentCurrency}${dateStr ? ` · 價格更新 ${dateStr}` : ''}`
+            : `FX reference: 1 USD = ${cur.rate} ${currentCurrency}${dateStr ? ` · Prices synced ${dateStr}` : ''}`;
+      }
+    }
   }
 
   function applyStaticTranslations() {
@@ -443,6 +479,8 @@
     }
 
     applyStaticTranslations();
+    renderComparisonTileCurrencies();
+    rerenderCallbacks.push(renderComparisonTileCurrencies);
   }
 
   function initKeyboardShortcuts() {
@@ -513,6 +551,10 @@
     const copyLinkBtn = document.getElementById('btn-copy-link');
     const copyMdBtn = document.getElementById('btn-copy-md');
     const exportCsvBtn = document.getElementById('btn-export-csv');
+    const breakdownBtn = document.getElementById('btn-breakdown');
+    const breakdownPanel = document.getElementById('breakdown-panel');
+    const capacityWarning = document.getElementById('capacity-warning');
+    const cacheInfoEl = document.getElementById('cache-info');
 
     const state = {
       mode: 'single',
@@ -770,6 +812,116 @@
       if (outRateOut) outRateOut.textContent = fmtRate(model.outputPer1M);
       if (outCtx) outCtx.textContent = fmtCtx(model.contextLength);
 
+      // 1. Capacity Warning (Context limit & Max output)
+      const overflowRow = model.contextLength > 0 ? tokens.stepRows.find((r) => r.totalIn > model.contextLength) : null;
+      const outputOverflow = model.maxOutput > 0 && state.outTok > model.maxOutput;
+      if (capacityWarning) {
+        const msgs = [];
+        if (overflowRow) {
+          msgs.push(
+            currentLang === 'zh'
+              ? `容量超限警告：第 ${overflowRow.step} 步（共 ${tokens.stepRows.length} 步）起超出上限 — 峰值輸入 ${fmtCompactTokens(tokens.peakInput)} 超過模型 ${fmtCtx(model.contextLength)} 上限（估算假設保留完整歷史、未做摘要截斷）。`
+              : `Context limit exceeded from step ${overflowRow.step} of ${tokens.stepRows.length}: peak input ${fmtCompactTokens(tokens.peakInput)} exceeds ${fmtCtx(model.contextLength)} limit (estimate assumes full uncompacted history).`
+          );
+        }
+        if (outputOverflow) {
+          msgs.push(
+            currentLang === 'zh'
+              ? `單步輸出 ${fmtCompactTokens(state.outTok)} 超過模型輸出上限 ${fmtCtx(model.maxOutput)}。`
+              : `Output per step (${fmtCompactTokens(state.outTok)}) exceeds max output limit (${fmtCtx(model.maxOutput)}).`
+          );
+        }
+        if (msgs.length) {
+          capacityWarning.hidden = false;
+          capacityWarning.textContent = msgs.join(' ');
+        } else {
+          capacityWarning.hidden = true;
+          capacityWarning.textContent = '';
+        }
+      }
+
+      // 2. Cache Mechanics & Effective Share
+      if (cacheInfoEl) {
+        const isSingleTurnMultiMode = (state.mode === 'agent' || state.mode === 'chat') && tokens.stepRows.length <= 1;
+        if (isSingleTurnMultiMode) {
+          cacheInfoEl.textContent =
+            currentLang === 'zh'
+              ? `單步／單輪無可重用歷史，實際快取占比：0.0% · 快取單價：${fmtRate(cost.cacheRate)}/1M`
+              : `Single step/turn has no reusable history. Actual cached input: 0.0% · Cache-read rate: ${fmtRate(cost.cacheRate)}/1M`;
+        } else {
+          const scopeText =
+            currentLang === 'zh'
+              ? state.mode === 'single'
+                ? '單次提示詞前綴'
+                : '第 2 步起之歷史前綴'
+              : state.mode === 'single'
+                ? 'prompt prefix'
+                : 'repeated history on steps 2–N';
+          const noDiscountNote = cost.hasSeparateCacheRate
+            ? ''
+            : currentLang === 'zh'
+              ? '（此模型無獨立快取折扣）'
+              : ' (no separate cache discount for this model)';
+          cacheInfoEl.textContent =
+            currentLang === 'zh'
+              ? `快取僅套用於${scopeText}。實際快取占比：${tokens.actualCachedPct.toFixed(1)}% · 快取單價：${fmtRate(cost.cacheRate)}/1M${noDiscountNote}`
+              : `Applies to ${scopeText}. Actual cached input: ${tokens.actualCachedPct.toFixed(1)}% · Cache-read rate: ${fmtRate(cost.cacheRate)}/1M${noDiscountNote}`;
+        }
+      }
+
+      // 6. Expandable Calculation Breakdown
+      if (breakdownPanel) {
+        const total = tokens.stepRows.length;
+        let displayRows = tokens.stepRows;
+        let showEllipsisAfter = -1;
+        let showOverflowRow = null;
+        if (total > 12) {
+          displayRows = tokens.stepRows.slice(0, 5);
+          showEllipsisAfter = 5;
+          if (overflowRow && overflowRow.step > 5 && overflowRow.step <= total - 3) {
+            showOverflowRow = overflowRow;
+          }
+          displayRows = [...displayRows, ...tokens.stepRows.slice(total - 3)];
+        }
+        const renderStepRow = (r) => {
+          const stepCost =
+            (r.freshIn / 1e6) * model.inputPer1M +
+            (r.cachedIn / 1e6) * cost.cacheRate +
+            (r.out / 1e6) * model.outputPer1M;
+          const isOver = model.contextLength > 0 && r.totalIn > model.contextLength;
+          return `<tr class="${isOver ? 'row-over' : ''}">
+            <td class="num">${r.step}</td>
+            <td class="num">${fmtCompactTokens(r.freshIn)}</td>
+            <td class="num">${fmtCompactTokens(r.cachedIn)}</td>
+            <td class="num">${fmtCompactTokens(r.out)}</td>
+            <td class="num">${fmtMoney(stepCost)}</td>
+            <td>${isOver ? `<span class="status-over">${currentLang === 'zh' ? '超限' : 'OVER'}</span>` : `<span class="status-ok">OK</span>`}</td>
+          </tr>`;
+        };
+        const rowHtmlParts = [];
+        displayRows.forEach((r, idx) => {
+          rowHtmlParts.push(renderStepRow(r));
+          if (showEllipsisAfter !== -1 && idx === showEllipsisAfter - 1) {
+            rowHtmlParts.push(`<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);">...</td></tr>`);
+            if (showOverflowRow) {
+              rowHtmlParts.push(renderStepRow(showOverflowRow));
+              rowHtmlParts.push(`<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);">...</td></tr>`);
+            }
+          }
+        });
+        breakdownPanel.innerHTML =
+          `<div class="breakdown-summary">` +
+            `<div class="breakdown-stat"><span>${currentLang === 'zh' ? '輸入費用（30 天）' : 'Fresh input (30d)'}</span><strong>${fmtMoney(cost.freshInCostMonthly)}</strong></div>` +
+            `<div class="breakdown-stat"><span>${currentLang === 'zh' ? '快取費用（30 天）' : 'Cached input (30d)'}</span><strong>${fmtMoney(cost.cachedInCostMonthly)}</strong></div>` +
+            `<div class="breakdown-stat"><span>${currentLang === 'zh' ? '輸出費用（30 天）' : 'Output (30d)'}</span><strong>${fmtMoney(cost.outCostMonthly)}</strong></div>` +
+            `<div class="breakdown-stat"><span>${currentLang === 'zh' ? '月費合計（30 天）' : 'Total (30d)'}</span><strong>${fmtMoney(cost.monthly)}</strong></div>` +
+          `</div>` +
+          `<div class="breakdown-table-wrap"><table class="breakdown-table">` +
+            `<thead><tr><th class="num">${currentLang === 'zh' ? '步數' : 'Step'}</th><th class="num">${currentLang === 'zh' ? '輸入' : 'Fresh In'}</th><th class="num">${currentLang === 'zh' ? '快取' : 'Cached'}</th><th class="num">${currentLang === 'zh' ? '輸出' : 'Out'}</th><th class="num">${currentLang === 'zh' ? '單次費用' : 'Cost / task'}</th><th>${currentLang === 'zh' ? '容量' : 'Status'}</th></tr></thead>` +
+            `<tbody>${rowHtmlParts.join('')}</tbody>` +
+          `</table></div>`;
+      }
+
       if (tokenVolEl) {
         const cachePart =
           cost.cacheSavedMonthly > 0.001
@@ -851,9 +1003,16 @@
         .slice(0, 3);
 
       if (savingsList) {
-        if (cost.monthly <= 0) {
+        if (state.reqs <= 0) {
+          const title = currentLang === 'zh' ? '目前用量為零' : 'Current usage is zero';
+          const sub =
+            currentLang === 'zh'
+              ? `單次任務成本仍為 ${fmtMoney(cost.perUnit)}；調高每日次數即可比較月省金額。`
+              : `Per-unit cost is still ${fmtMoney(cost.perUnit)}. Increase daily volume to compare monthly savings.`;
+          savingsList.innerHTML = `<div class="savings-item"><div><strong>${title}</strong><span class="savings-sub">${sub}</span></div></div>`;
+        } else if (model.inputPer1M === 0 && model.outputPer1M === 0) {
           savingsList.innerHTML =
-            '<div class="savings-item"><div><strong>Already free</strong><span class="savings-sub">No lower-cost alternative available.</span></div></div>';
+            `<div class="savings-item"><div><strong>${currentLang === 'zh' ? '此模型免費' : 'Already free'}</strong><span class="savings-sub">${currentLang === 'zh' ? '無更低價替代方案。' : 'No lower-cost alternative available.'}</span></div></div>`;
         } else if (!alts.length) {
           savingsList.innerHTML =
             '<div class="savings-item"><div><strong>Lowest tier selected</strong><span class="savings-sub">Already among the cheapest paid options.</span></div></div>';
@@ -1033,6 +1192,15 @@
       copyLinkBtn.addEventListener('click', async () => {
         const ok = await copyText(window.location.href);
         showToast(ok ? 'Share link copied' : 'Copy failed');
+      });
+    }
+
+    if (breakdownBtn && breakdownPanel) {
+      breakdownBtn.addEventListener('click', () => {
+        const open = breakdownPanel.hidden;
+        breakdownPanel.hidden = !open;
+        breakdownBtn.setAttribute('aria-expanded', String(open));
+        breakdownBtn.textContent = open ? t('btnHideBreakdown') : t('btnBreakdown');
       });
     }
 
