@@ -45,6 +45,8 @@ async function main() {
   const required = [
     'index.html',
     'toolkit/index.html',
+    'api-budget-calculator/index.html',
+    'assets/spend.js',
     'sitemap.xml',
     'trimmer/index.html',
     'robots.txt',
@@ -115,6 +117,14 @@ async function main() {
   for (const hook of homeHooks) {
     assert(homeHtml.includes(hook), `dist/index.html missing ${hook}`);
   }
+  const spendHtml = await fs.readFile(path.join(DIST, 'api-budget-calculator/index.html'), 'utf8');
+  assert(spendHtml.includes(config.toolkit.checkoutUrl + '?utm_source=tokencost'), 'Budget checkout missing');
+  const js = await fs.readFile(path.join(DIST, 'assets/spend.js'), 'utf8');
+  const calculate = new Function(js + '\nreturn reviewSpend')();
+  const sample = spendHtml.match(/<textarea id="usage"[^>]*>([^<]+)<\/textarea>/)[1];
+  const example = calculate(sample, '2024-02-15', 100, 5);
+  assert(example.month === 68.35 && example.pace === 2.26 && example.status === 'Warning', 'Budget example failed');
+  assert(calculate(sample, '2024-02-15', 100, 4).status === 'Critical', 'Daily limit failed');
   const toolkitHtml = await fs.readFile(path.join(DIST, 'toolkit', 'index.html'), 'utf8');
   assert(toolkitHtml.includes('id="budget-sim"'), 'dist/toolkit/index.html missing id="budget-sim"');
 

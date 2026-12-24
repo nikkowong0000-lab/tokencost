@@ -40,7 +40,7 @@
     "enabled": true,
     "name": "AI API Budget Guard Kit",
     "price": "$12",
-    "subtitle": "One-time purchase. Zero-dependency scripts, CSV planner, and daily GitHub Actions alert workflow.",
+    "subtitle": "Find your largest API expense with the offline dashboard. Schedule daily spend checks and send Slack or Discord alerts.",
     "checkoutUrl": "https://nikkowong.gumroad.com/l/budget-guard-kit",
     "status": "live"
   },
@@ -48,7 +48,7 @@
     "enabled": true,
     "name": "Zero-Cost pSEO Auto-Site Boilerplate",
     "price": "$19",
-    "subtitle": "Build a directory from structured data with Node.js and GitHub Actions. Source also available in the public TokenCost repository.",
+    "subtitle": "Import a CSV and publish hand-picked comparisons on GitHub Pages. Version 2 adds a local preview and checks for broken links and duplicate pairs. The starter is public.",
     "checkoutUrl": "https://nikkowong.gumroad.com/l/pseo-pages-kit",
     "status": "live"
   },
@@ -61,7 +61,7 @@
   "workflows": {
     "name": "Developer Workflows",
     "price": "$12",
-    "subtitle": "10 Markdown review checklists with AI prompts and 5 CSV trackers for API costs, RAG evaluation and experiments. Includes English examples and import instructions.",
+    "subtitle": "Try five offline calculators, fill in ten developer checklists and save your decisions as Markdown. Includes worked examples.",
     "checkoutUrl": "https://nikkowong.gumroad.com/l/developer-workflows-kit",
     "status": "live"
   }

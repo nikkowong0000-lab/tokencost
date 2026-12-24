@@ -146,7 +146,7 @@ function renderFooter(config, basePath, updatedAt, totalModels) {
     <div class="footer-links">
       <a href="${basePath}/">Home</a>
       <a href="${basePath}/toolkit/">${esc(config.toolkit.name)}</a>
-      <a href="${basePath}/trimmer/">Prompt Trimmer</a> <a href="${basePath}/sitemap.xml">Sitemap</a>
+      <a href="${basePath}/trimmer/">Prompt Trimmer</a> <a href="${basePath}/api-budget-calculator/">API budget calculator</a> <a href="${basePath}/sitemap.xml">Sitemap</a>
       <a href="${esc(config.repoUrl)}" rel="noopener">GitHub</a>
     </div>
   </div>
@@ -206,6 +206,7 @@ function renderToolkitBanner(config, basePath) {
       <div>
         <h2>${esc(config.toolkit.name)} (${esc(config.toolkit.price)})</h2>
         <p>${esc(config.toolkit.subtitle)}</p>
+        <a href="${basePath}/api-budget-calculator/">Check your monthly spend for free →</a>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <a class="btn btn-primary" href="${basePath}/toolkit/">See What's Included</a>
@@ -296,6 +297,7 @@ function buildHomeHtml(config, basePath, data, featuredModels, comparisons) {
   <div class="container">
     <h1 data-i18n="heroTitle">AI API Cost Workbench</h1>
     <p class="hero-sub" data-i18n="heroSub">Estimate monthly API spend across ${data.totalModels} LLMs — model multi-step agent loops, cache hits, and hybrid model routing with live daily pricing.</p>
+    <a href="${basePath}/api-budget-calculator/">Have a usage log? Forecast your month-end bill →</a>
     <p class="meta-line">Synced ${esc(data.updatedAt)} from OpenRouter public catalog · ${data.providers.length} providers · Press <code>/</code> to search models</p>
     <p class="fx-note" id="fx-note" hidden></p>
   </div>
@@ -948,14 +950,15 @@ function buildToolkitPageHtml(config, basePath) {
   <section class="section" style="padding-top:10px;">
     <div class="calc-grid">
       <div class="panel">
-        <h2 style="margin-top:0;font-size:19px;">What's Inside the Zip</h2>
+        <h2 style="margin-top:0;font-size:19px;">What you get in version 2.0</h2>
         <ul style="padding-left:18px;margin:10px 0 18px;color:var(--ink-muted);">
-          <li><strong>budget-guard.mjs</strong> — Zero-dependency Node.js 20+ CLI supporting OpenRouter API usage checks and local CSV/JSON logs.</li>
+          <li><strong>Offline dashboard</strong> — Group charges by project, forecast month-end spend and export JSON. <a href="${basePath}/api-budget-calculator/">Try the free calculator</a>.</li>
+          <li><strong>budget-guard.mjs + analyze.mjs</strong> — Zero-dependency Node.js 22 CLI supporting OpenRouter API usage checks and local CSV/JSON logs.</li>
           <li><strong>daily-budget-check.yml</strong> — Drop-in GitHub Actions workflow running every morning on free runners.</li>
           <li><strong>cost-planner-template.csv</strong> — Google Sheets / Excel template with pre-built formulas for multi-model monthly spend projections.</li>
           <li><strong>README.md</strong> — 5-minute setup guide with Slack and Discord webhook examples.</li>
         </ul>
-        ${config.toolkit.status === 'live' ? `<a class="btn btn-primary" href="${esc(checkoutUrl)}" target="_blank" rel="noopener">Get the Kit — ${esc(config.toolkit.price)}</a>` : '<a class="btn btn-primary" href="#budget-sim">Preview alerts · sales opening soon</a>'}
+        ${config.toolkit.status === 'live' ? `<a class="btn btn-primary" href="${esc(checkoutUrl)}?utm_source=tokencost&amp;utm_medium=referral&amp;utm_campaign=toolkit" target="_blank" rel="noopener">Get the Kit — ${esc(config.toolkit.price)}</a>` : '<a class="btn btn-primary" href="#budget-sim">Preview alerts · sales opening soon</a>'}
       </div>
 
       <div class="panel" id="budget-sim">
@@ -1001,10 +1004,10 @@ Alerts:
     <div class="toolkit-banner">
       <div>
         <h2>${esc(bp.name)} (${esc(bp.price)})</h2>
-        <p>${esc(bp.subtitle)}</p>
+        <p>${esc(bp.subtitle)}</p><p>Example: $9 vs $25 per month costs an extra $192 per year. Add a verdict explaining when the upgrade is worth it.</p>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        ${bp.status === 'live' ? `<a class="btn btn-primary" href="${esc(bp.checkoutUrl || 'https://gumroad.com/')}" target="_blank" rel="noopener">Get Boilerplate — ${esc(bp.price)}</a>` : 'Sales opening soon'}
+        ${bp.status === 'live' ? `<a class="btn btn-primary" href="${esc(bp.checkoutUrl || 'https://gumroad.com/')}?utm_source=tokencost&amp;utm_medium=referral&amp;utm_campaign=toolkit" target="_blank" rel="noopener">Get Boilerplate — ${esc(bp.price)}</a>` : 'Sales opening soon'}
       </div>
     </div>
   </section>`
@@ -1015,9 +1018,9 @@ Alerts:
     <div class="toolkit-banner">
       <div>
         <h2>${esc(config.workflows.name)}</h2>
-        <p>${esc(config.workflows.subtitle)}</p>
+        <p>${esc(config.workflows.subtitle)}</p><p>Try the invoice example: 1M input tokens at $2/M and 500K output tokens at $6/M cost $5. A $5.20 invoice leaves $0.20 to investigate.</p>
       </div>
-      <a class="btn btn-primary" href="${esc(config.workflows.checkoutUrl)}" target="_blank" rel="noopener">Get 15 templates — ${esc(config.workflows.price)}</a>
+      <a class="btn btn-primary" href="${esc(config.workflows.checkoutUrl)}?utm_source=tokencost&amp;utm_medium=referral&amp;utm_campaign=toolkit" target="_blank" rel="noopener">Get 15 templates — ${esc(config.workflows.price)}</a>
     </div>
   </section>` : ''}
 </div>
@@ -1088,6 +1091,18 @@ async function main() {
 
   const rates = featuredModels.filter(m => m.inputPer1M > 0).slice(0, 10).map(m =>
     '<p>' + esc(m.displayName) + ' · $' + m.inputPer1M + '/M → <b data-rate="' + m.inputPer1M + '"></b></p>').join('');
+  const spend = await fs.readFile(path.join(ROOT, 'src/spend.html'), 'utf8');
+  const spendPage = wrapPage({
+    config,
+    basePath,
+    title: 'AI API Budget Calculator | Monthly Spend Forecast & Daily Limit',
+    description: 'Paste CSV costs to forecast monthly API spending, find your biggest project and calculate a daily budget. Free local calculator with JSON export.',
+    canonicalPath: '/api-budget-calculator/',
+    bodyHtml: spend.replaceAll('BASE', basePath).replace('TRIM', 'trimmer').replace('BUY', esc(config.toolkit.checkoutUrl)),
+  });
+  await writeFileEnsured(path.join(DIST, 'api-budget-calculator/index.html'), spendPage);
+  await fs.copyFile(path.join(ROOT, 'src/spend.js'), path.join(DIST, 'assets/spend.js'));
+
   const trimmer = await fs.readFile(path.join(ROOT, 'src/trimmer.html'), 'utf8');
   await writeFileEnsured(path.join(DIST, 'trimmer/index.html'), trimmer.replace('<style>', `<link rel="stylesheet" href="${basePath}/assets/styles.css"><style>`).replace('RATES_HERE', () => rates));
   for (const model of featuredModels) {
@@ -1107,6 +1122,7 @@ async function main() {
   const urls = [
     '/',
     '/toolkit/',
+    '/api-budget-calculator/',
     '/trimmer/',
     ...featuredModels.map((m) => `/models/${m.slug}/`),
     ...comparisons.map((c) => `/compare/${c.slug}/`),
@@ -1130,7 +1146,7 @@ ${urls
   await fs.writeFile(path.join(DIST, 'robots.txt'), robots, 'utf8');
 
   console.log(
-    `Built dist/: 1 home, 1 trimmer, 1 toolkit, ${featuredModels.length} model pages, ${comparisons.length} compare pages, ${urls.length} sitemap URLs.`
+    `Built dist/: 1 home, 1 budget calculator, 1 trimmer, 1 toolkit, ${featuredModels.length} model pages, ${comparisons.length} compare pages, ${urls.length} sitemap URLs.`
   );
 }
 
