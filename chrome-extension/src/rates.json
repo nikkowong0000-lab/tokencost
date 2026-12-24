@@ -1,0 +1,47 @@
+{
+  "updatedAt": "2026-12-24",
+  "models": [
+    {
+      "id": "openai/gpt-6.2-cyber",
+      "displayName": "GPT-6.2 Cyber",
+      "providerName": "OpenAI",
+      "inputPer1M": 40,
+      "outputPer1M": 200
+    },
+    {
+      "id": "anthropic/claude-opus-5.6",
+      "displayName": "Claude Opus 5.6",
+      "providerName": "Anthropic",
+      "inputPer1M": 4,
+      "outputPer1M": 20
+    },
+    {
+      "id": "google/gemini-helium",
+      "displayName": "Gemini Helium",
+      "providerName": "Google",
+      "inputPer1M": 1.5,
+      "outputPer1M": 7.5
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash-1214",
+      "displayName": "DeepSeek V4.1 Flash 1214",
+      "providerName": "DeepSeek",
+      "inputPer1M": 0.02,
+      "outputPer1M": 0.1
+    },
+    {
+      "id": "x-ai/grok-4.7",
+      "displayName": "Grok 4.7",
+      "providerName": "xAI",
+      "inputPer1M": 2,
+      "outputPer1M": 6
+    },
+    {
+      "id": "qwen/qwen4-35b-a3b",
+      "displayName": "Qwen4 35B A3B",
+      "providerName": "Qwen",
+      "inputPer1M": 0.02,
+      "outputPer1M": 0.15
+    }
+  ]
+}

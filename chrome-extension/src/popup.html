@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TokenCost Estimator</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="head">
+    <div class="brand">
+      <span class="mark">$</span>
+      <strong>TokenCost</strong>
+    </div>
+    <span class="pill" id="token-count">0 tokens</span>
+  </header>
+
+  <main>
+    <label for="prompt-input">Prompt or highlighted text</label>
+    <textarea id="prompt-input" placeholder="Paste text here, or highlight text on any page → right-click → Estimate AI Token Cost."></textarea>
+
+    <div class="controls">
+      <label for="out-tokens">Est. output tokens</label>
+      <input id="out-tokens" type="number" min="0" step="50" value="300">
+    </div>
+
+    <div class="list" id="cost-list"></div>
+  </main>
+
+  <footer class="foot">
+    <a href="https://nikkowong0000-lab.github.io/tokencost/" target="_blank" rel="noopener">Full Workbench</a>
+    <a href="https://nikkowong0000-lab.github.io/tokencost/toolkit/" target="_blank" rel="noopener" class="cta">Budget Kit ($12)</a>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "siteName": "CompareStack",
+  "tagline": "Auto-updated directory and head-to-head comparison pages powered by JSON + GitHub Pages.",
+  "baseUrl": "https://yourusername.github.io/your-repo",
+  "affiliates": [
+    {
+      "name": "Featured Partner",
+      "tagline": "Replace with your high-commission SaaS or hosting affiliate link.",
+      "cta": "Visit Partner",
+      "url": "https://example.com/"
+    }
+  ],
+  "productBanner": {
+    "enabled": true,
+    "name": "Your Digital Product",
+    "price": "$19",
+    "description": "One-time purchase template, script pack, or starter kit.",
+    "url": "https://gumroad.com/"
+  },
+  "ads": {
+    "enabled": false,
+    "clientId": "",
+    "slotId": ""
+  }
+}

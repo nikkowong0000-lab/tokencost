@@ -1,0 +1,59 @@
+{
+  "updatedAt": "2026-01-01",
+  "items": [
+    {
+      "slug": "alpha-api",
+      "name": "Alpha API",
+      "category": "Inference",
+      "priceMonthly": 19,
+      "tier": "Starter",
+      "summary": "Fast managed inference endpoint with simple usage billing.",
+      "url": "https://example.com/alpha"
+    },
+    {
+      "slug": "beta-cloud",
+      "name": "Beta Cloud",
+      "category": "Hosting",
+      "priceMonthly": 12,
+      "tier": "Budget",
+      "summary": "Predictable developer hosting with flat monthly pricing.",
+      "url": "https://example.com/beta"
+    },
+    {
+      "slug": "gamma-db",
+      "name": "Gamma DB",
+      "category": "Database",
+      "priceMonthly": 25,
+      "tier": "Balanced",
+      "summary": "Serverless SQL database with automatic branching.",
+      "url": "https://example.com/gamma"
+    },
+    {
+      "slug": "delta-queue",
+      "name": "Delta Queue",
+      "category": "Automation",
+      "priceMonthly": 15,
+      "tier": "Starter",
+      "summary": "Lightweight background job scheduler for webhooks and crons.",
+      "url": "https://example.com/delta"
+    },
+    {
+      "slug": "epsilon-vector",
+      "name": "Epsilon Vector",
+      "category": "Search",
+      "priceMonthly": 29,
+      "tier": "Growth",
+      "summary": "Hosted vector index optimized for low-latency RAG workloads.",
+      "url": "https://example.com/epsilon"
+    },
+    {
+      "slug": "zeta-monitor",
+      "name": "Zeta Monitor",
+      "category": "Observability",
+      "priceMonthly": 9,
+      "tier": "Budget",
+      "summary": "Zero-bloat uptime and webhook alerting for indie apps.",
+      "url": "https://example.com/zeta"
+    }
+  ]
+}

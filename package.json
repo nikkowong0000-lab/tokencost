@@ -8,8 +8,10 @@
     "fetch": "node scripts/fetch-prices.mjs",
     "build": "node scripts/build.mjs",
     "build:toolkit": "node scripts/build-toolkit.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
+    "build:boilerplate": "node scripts/build-boilerplate.mjs",
     "verify": "node scripts/verify.mjs",
-    "all": "node scripts/fetch-prices.mjs && node scripts/build.mjs && node scripts/build-toolkit.mjs && node scripts/verify.mjs"
+    "all": "node scripts/fetch-prices.mjs && node scripts/build.mjs && node scripts/build-toolkit.mjs && node scripts/build-extension.mjs && node scripts/build-boilerplate.mjs && node scripts/verify.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

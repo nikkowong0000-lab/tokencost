@@ -5,18 +5,19 @@
 
 ---
 
-## 1. 上架 \$12 數位工具包（Gumroad）
+## 1. 上架 2 個數位商品（Gumroad / Lemon Squeezy）
 
 1. 到 [Gumroad](https://gumroad.com/) 註冊並完成收款綁定（PayPal / 銀行帳戶）。
-2. 新增商品，內容直接複製 [`toolkit-product/GUMROAD_LISTING.md`](toolkit-product/GUMROAD_LISTING.md)。
-3. 上傳檔案：`toolkit-product/tokencost-budget-guard.zip`。
-4. 取得商品網址後，更新 `config/monetization.json`：
-   ```json
-   "toolkit": {
-     "checkoutUrl": "https://你的帳號.gumroad.com/l/ai-api-budget-guard-kit",
-     "status": "live"
-   }
-   ```
+2. **商品 #1（\$12）**：文案複製 [`toolkit-product/GUMROAD_LISTING.md`](toolkit-product/GUMROAD_LISTING.md)，上傳 `toolkit-product/tokencost-budget-guard.zip`。
+3. **商品 #2（\$19）**：文案複製 [`boilerplate-product/GUMROAD_LISTING.md`](boilerplate-product/GUMROAD_LISTING.md)，上傳 `boilerplate-product/zero-cost-pseo-boilerplate.zip`。
+4. 把兩個商品網址填進 `config/monetization.json` 的 `toolkit.checkoutUrl` 與 `boilerplate.checkoutUrl`，`"status"` 改 `"live"`。
+
+## 1.5 上架免費 Chrome 擴充功能（自動引流）
+
+1. 到 [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) 註冊（一次性 \$5 USD）。
+2. 上傳 `chrome-extension/tokencost-chrome-extension.zip`。
+3. 欄位內容直接複製 [`chrome-extension/CHROME_STORE_LISTING.md`](chrome-extension/CHROME_STORE_LISTING.md)。
+4. 擴充功能免費，內建導流回網站與 **\$12 Budget Kit** 頁面。
 
 ## 2. 替換聯盟分潤連結（Affiliate）
 

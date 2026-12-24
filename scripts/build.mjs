@@ -827,9 +827,10 @@ ${renderToolkitBanner(config, basePath)}
 
 function buildToolkitPageHtml(config, basePath) {
   const checkoutUrl = config.toolkit?.checkoutUrl || 'https://gumroad.com/';
+  const bp = config.boilerplate?.enabled ? config.boilerplate : null;
   const bodyHtml = `
 <div class="container">
-  <div class="breadcrumb"><a href="${basePath}/">Home</a> / ${esc(config.toolkit.name)}</div>
+  <div class="breadcrumb"><a href="${basePath}/">Home</a> / Digital Kits</div>
   <section class="hero" style="padding-top:12px;">
     <h1>${esc(config.toolkit.name)}</h1>
     <p class="hero-sub">Stop waking up to surprise LLM API invoices. A zero-dependency Node.js spend monitor, GitHub Actions daily alert workflow, and multi-model cost planner.</p>
@@ -862,6 +863,22 @@ Alerts:
       </div>
     </div>
   </section>
+
+  ${
+    bp
+      ? `<section class="section">
+    <div class="toolkit-banner">
+      <div>
+        <h2>${esc(bp.name)} (${esc(bp.price)})</h2>
+        <p>${esc(bp.subtitle)}</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="${esc(bp.checkoutUrl || 'https://gumroad.com/')}" target="_blank" rel="noopener">Get Boilerplate — ${esc(bp.price)}</a>
+      </div>
+    </div>
+  </section>`
+      : ''
+  }
 </div>
 ${renderAffiliates(config)}
 `;

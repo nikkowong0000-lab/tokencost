@@ -44,6 +44,14 @@
     "checkoutUrl": "https://gumroad.com/",
     "status": "placeholder"
   },
+  "boilerplate": {
+    "enabled": true,
+    "name": "Zero-Cost pSEO Auto-Site Boilerplate",
+    "price": "$19",
+    "subtitle": "Clone, edit one JSON file, and launch a daily auto-updating directory & comparison site on GitHub Pages for $0/month.",
+    "checkoutUrl": "https://gumroad.com/",
+    "status": "placeholder"
+  },
   "ads": {
     "enabled": false,
     "provider": "adsense",
