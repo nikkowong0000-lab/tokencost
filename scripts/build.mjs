@@ -951,13 +951,13 @@ function buildToolkitPageHtml(config, basePath) {
   <section class="section" style="padding-top:10px;">
     <div class="calc-grid">
       <div class="panel">
-        <h2 style="margin-top:0;font-size:19px;">What you get in version 2.0</h2>
+        <h2 style="margin-top:0;font-size:19px;">What you get in version 3.0</h2>
         <ul style="padding-left:18px;margin:10px 0 18px;color:var(--ink-muted);">
-          <li><strong>Offline dashboard</strong> — Group charges by project, forecast month-end spend and export JSON. <a href="${basePath}/api-budget-calculator/">Try the free calculator</a>.</li>
+          <li><strong>Offline dashboard</strong> — Choose a project and simulate future cuts. Export a Markdown action plan and JSON report. <a href="${basePath}/api-budget-calculator/">Try the free calculator</a>.</li>
           <li><strong>budget-guard.mjs + analyze.mjs</strong> — Zero-dependency Node.js 22 CLI supporting OpenRouter API usage checks and local CSV/JSON logs.</li>
-          <li><strong>daily-budget-check.yml</strong> — Drop-in GitHub Actions workflow running every morning on free runners.</li>
+          <li><strong>daily-budget-check.yml</strong> — Schedule a daily check with GitHub Actions. Runner usage depends on your account limits.</li>
           <li><strong>cost-planner-template.csv</strong> — Google Sheets / Excel template with pre-built formulas for multi-model monthly spend projections.</li>
-          <li><strong>README.md</strong> — 5-minute setup guide with Slack and Discord webhook examples.</li>
+          <li><strong>README.md</strong> — Setup guide for scheduled checks and webhook alerts.</li>
         </ul>
         ${config.toolkit.status === 'live' ? `<a class="btn btn-primary" href="${esc(checkoutUrl)}?utm_source=tokencost&amp;utm_medium=referral&amp;utm_campaign=toolkit" target="_blank" rel="noopener">Get the Kit — ${esc(config.toolkit.price)}</a>` : '<a class="btn btn-primary" href="#budget-sim">Preview alerts · sales opening soon</a>'}
       </div>

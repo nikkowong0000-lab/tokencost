@@ -85,3 +85,17 @@ if (typeof document !== 'undefined') {
   for (const key of ['usage','review','cap','threshold']) get(key).oninput = update
   update()
 }
+// The walkthrough stays fixed so users can compare it with their own report.
+if (typeof document !== 'undefined') {
+  const reduction = document.getElementById('reduce-search')
+  function previewCut() {
+    const savings = 56.35 / 15 * 14 * Number(reduction.value) / 100
+    const forecast = 68.35 / 15 * 29 - savings
+    document.getElementById('reduction').textContent = reduction.value + '%'
+    document.getElementById('projection').textContent =
+      '$132.14 → $' + forecast.toFixed(2) + ' · $' + Math.abs(100 - forecast).toFixed(2) +
+      (forecast > 100 ? ' over budget' : ' left')
+  }
+  reduction.oninput = previewCut
+  previewCut()
+}

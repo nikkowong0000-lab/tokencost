@@ -40,7 +40,7 @@
     "enabled": true,
     "name": "AI API Budget Guard Kit",
     "price": "$12",
-    "subtitle": "Find your largest API expense with the offline dashboard. Schedule daily spend checks and send Slack or Discord alerts.",
+    "subtitle": "Estimate the cut needed to stay under budget. Save an action plan and schedule daily checks for OpenRouter or local logs.",
     "checkoutUrl": "https://nikkowong.gumroad.com/l/budget-guard-kit",
     "status": "live"
   },
@@ -48,7 +48,7 @@
     "enabled": true,
     "name": "Zero-Cost pSEO Auto-Site Boilerplate",
     "price": "$19",
-    "subtitle": "Import a CSV and publish hand-picked comparisons on GitHub Pages. Version 2 adds a local preview and checks for broken links and duplicate pairs. The starter is public.",
+    "subtitle": "Import your CSV, select products in the offline editor and export comparisons for GitHub Pages. Includes local preview and link checks. The basic starter is public.",
     "checkoutUrl": "https://nikkowong.gumroad.com/l/pseo-pages-kit",
     "status": "live"
   },
@@ -61,7 +61,7 @@
   "workflows": {
     "name": "Developer Workflows",
     "price": "$12",
-    "subtitle": "Try five offline calculators, fill in ten developer checklists and save your decisions as Markdown. Includes worked examples.",
+    "subtitle": "Save editable JSON drafts, reopen them and export Markdown. Includes five offline calculators and ten review forms with worked examples.",
     "checkoutUrl": "https://nikkowong.gumroad.com/l/developer-workflows-kit",
     "status": "live"
   }
