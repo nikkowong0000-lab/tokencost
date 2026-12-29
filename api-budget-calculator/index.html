@@ -83,6 +83,7 @@
 <p>Use simple CSV with the header above. Calculations stay in this tab. Leave out keys and prompts.</p>
 <output aria-live="polite" id="out"></output>
 <pre id="split"></pre>
+<div id="budget-action" hidden style="border-top:1px solid #577774;padding-top:14px"><p id="budget-gap"></p><a class="buy" href="https://nikkowong.gumroad.com/l/budget-guard-kit?utm_source=tokencost&amp;utm_medium=referral&amp;utm_campaign=over_budget">Plan project cuts offline · US$12</a></div>
 <div class="row"><button id="fresh">Start this month</button><button id="example">Load example</button><button id="report">Download report</button></div>
 </section>
 <section class="preview-case">
@@ -95,7 +96,7 @@
 </section>
 <h2>Use your own projects and schedule daily checks</h2>
 <p>Budget Guard 3.0 includes an offline planner for your own project logs. Find the minimum cut, export a Markdown action plan and schedule daily OpenRouter or local usage checks. Slack and Discord alerts report spend. Your provider controls the billing limit.</p>
-<a class="buy" href="https://nikkowong.gumroad.com/l/budget-guard-kit?utm_source=tokencost&amp;utm_medium=referral&amp;utm_campaign=spend_review">Get Budget Guard · US$12 once</a>
+<a class="buy" href="BUY?utm_source=tokencost&amp;utm_medium=referral&amp;utm_campaign=spend_review">Get Budget Guard · US$12 once</a>
 <section><h2>How much can I spend tomorrow?</h2>
 <p>In this example, Search used $56.35 and Support used $12. On February 15, 2024, you have $31.65 left for 14 days. Round down to $2.26 per day to stay within $100. Start by checking Search retries or reducing its output limit.</p>
 <p>Projection = spend so far ÷ elapsed days × days in the month. The calculator treats today as complete and missing days as zero. Include every charge through the review date. A one-off batch early in the month can inflate the projection.</p>
@@ -103,13 +104,13 @@
 <details><summary>Why does a warning appear at $4.35?</summary><p>The example uses 87% of a $5 daily allowance. The warning starts at 80% of either limit. Change the daily limit to $4 to see a critical alert. A projection alone never triggers a critical alert.</p></details>
 <details><summary>How do I estimate the cost of my next run?</summary><p>Use the <a href="/tokencost/">model pricing calculator</a> to estimate input and output spend. Try <a href="/tokencost/trimmer/">shortening a repeated prompt</a> and compare the difference over a month.</p></details></section>
 <a href="/tokencost/toolkit/">Try the alert simulator and see the full kit →</a>
-<script src="/tokencost/assets/spend.js?v=3" defer></script>
+<script src="/tokencost/assets/spend.js?v=4" defer></script>
 </div>
   </main>
   <footer class="site-footer">
   <div class="container footer-inner">
     <div>
-      <strong>TokenCost</strong> · Live rates for 482 AI models · Updated 2026-12-28
+      <strong>TokenCost</strong> · Live rates for 482 AI models · Updated 2026-12-29
     </div>
     <div class="footer-links">
       <a href="/tokencost/">Home</a>
@@ -119,7 +120,7 @@
     </div>
   </div>
 </footer>
-  <script>window.__TOKENCOST__ = {"basePath":"/tokencost","defaultModelId":"","updatedAt":"2026-12-28","primaryAffiliate":{"name":"OpenRouter","url":"https://openrouter.ai/"},"toolkit":{"name":"AI API Budget Guard Kit","price":"$12","url":"https://nikkowong.gumroad.com/l/budget-guard-kit","live":true}};</script>
-  <script src="/tokencost/assets/app.js?v=47f61726" defer></script>
+  <script>window.__TOKENCOST__ = {"basePath":"/tokencost","defaultModelId":"","updatedAt":"2026-12-29","primaryAffiliate":{"name":"OpenRouter","url":"https://openrouter.ai/"},"toolkit":{"name":"AI API Budget Guard Kit","price":"$12","url":"https://nikkowong.gumroad.com/l/budget-guard-kit","live":true}};</script>
+  <script src="/tokencost/assets/app.js?v=f457cbe7" defer></script>
 </body>
 </html>

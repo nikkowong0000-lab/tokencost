@@ -40,6 +40,7 @@ if (typeof document !== 'undefined') {
   function update() {
     get('split').textContent = ''
     get('report').disabled = true
+    get('budget-action').hidden = true
     const output = get('out')
     output.replaceChildren()
     try {
@@ -56,6 +57,12 @@ if (typeof document !== 'undefined') {
       }
       output.append(grid,report.status + ' · ' + usd(Math.abs(report.budget-report.month)) + (report.month>report.budget?' over budget':' remaining'))
       get('split').textContent = report.projects.map(([name, cost]) => name+'   '+usd(cost)).join('\n')
+      if (report.projected > report.budget && report.pace !== null) {
+        const gap = usd(report.projected - report.budget)
+        get('budget-gap').textContent = 'At this pace you’ll finish ' + gap +
+          ' over budget. Budget Guard estimates how much each project would need to cut and exports a plan you can share.'
+        get('budget-action').hidden = false
+      }
       get('report').disabled = false
     } catch(error) {
       output.textContent = error.message

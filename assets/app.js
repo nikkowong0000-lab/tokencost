@@ -1101,10 +1101,11 @@
           const tk = cfg.toolkit;
           const msg =
             currentLang === 'zh'
-              ? `每月預估花費 ${fmtMoney(cost.monthly)}？用 <strong>${escapeHtml(tk.name)}（${escapeHtml(tk.price)}）</strong> 防止迴圈爆帳單。`
-              : `Spending ${fmtMoney(cost.monthly)}/mo? Catch runaway loops with <strong>${escapeHtml(tk.name)} (${escapeHtml(tk.price)})</strong>.`;
+              ? `每月預估花費 ${fmtMoney(cost.monthly)}？用 <strong>${escapeHtml(tk.name)}（${escapeHtml(tk.price)}）</strong> 定期檢查支出並接收警報。`
+              : `Spending ${fmtMoney(cost.monthly)}/mo? Schedule spend alerts with <strong>${escapeHtml(tk.name)} (${escapeHtml(tk.price)})</strong>.`;
           const ctaText = currentLang === 'zh' ? (tk.live ? '立即購買' : '查看防災工具包') : (tk.live ? 'Get Budget Guard' : 'See Budget Guard');
-          guardCtaEl.innerHTML = `<span>${msg}</span><a class="btn btn-primary btn-sm" href="${escapeHtml(tk.url)}"${tk.live ? ' target="_blank" rel="noopener"' : ''}>${ctaText}</a>`;
+          const demoText = currentLang === "zh" ? "免費試算削減成本" : "Try a free budget scenario";
+          guardCtaEl.innerHTML = `<span>${msg}</span><a href="${basePath}/api-budget-calculator/">${demoText}</a><a class="btn btn-primary btn-sm" href="${escapeHtml(tk.url)}"${tk.live ? ' target="_blank" rel="noopener"' : ''}>${ctaText}</a>`;
         } else {
           guardCtaEl.hidden = true;
           guardCtaEl.innerHTML = '';
